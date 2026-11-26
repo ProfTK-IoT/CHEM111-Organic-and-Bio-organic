@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHEM 111 Study Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, encouraging study bench for intro organic and biochem students
+   IDEA: an indicator titration; cards flip from copper-sulfate blue to phenolphthalein pink
+   PICTURE: the working flashcard or quiz question itself, large, at the top
+   COLOUR and TYPE: copper blue band, white bench, magenta indicator accent; Sora titles, Inter body
+   LAYOUT: title band, chapter chips, mode tabs, then the card; stacks cleanly under 600px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1420);--ink:light-dark(#121a26,#e9eef6);--mute:light-dark(#5a6576,#9aa6b8);
+--blue:light-dark(#0f5fa8,#3b8de0);--band:light-dark(#0f5fa8,#0b3a68);--pale:light-dark(#eef5fc,#142233);
+--line:light-dark(#d6e2ef,#24364c);--pink:light-dark(#c2185b,#f06292);--pinkpale:light-dark(#fde8f0,#3a1526);
+--ok:light-dark(#1b7a3d,#5fd38a);--okpale:light-dark(#e6f5ec,#123222);--bad:light-dark(#b3261e,#ff8a80);--badpale:light-dark(#fdecea,#3a1614)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
+header.band{background:var(--band);color:#fff;padding-bottom:20px}
+header h1{font-size:clamp(28px,4vw,44px)}
+header p{margin:6px 0 0;color:#d7e7f8;max-width:62ch}
+.wrap{max-width:1040px;margin:0 auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.tab{font:600 15px Inter,sans-serif;border:0;border-radius:10px 10px 0 0;padding:12px 18px;min-height:44px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chip{font:500 14px Inter,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}
+button:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.btn{font:600 15px Inter,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stage{perspective:1400px;margin:6px 0 16px}
+.card{position:relative;width:100%;min-height:clamp(260px,38vh,360px);cursor:pointer;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1);border-radius:18px}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:clamp(20px,4vw,40px);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.front{background:var(--pale);border:2px solid var(--line)}
+.back{background:var(--pinkpale);border:2px solid var(--pink);transform:rotateY(180deg)}
+.face .tag{position:absolute;top:16px;left:20px;font-size:13px;color:var(--mute)}
+.face .txt{font:600 clamp(20px,2.6vw,28px)/1.3 Sora,Inter,sans-serif}
+.back .txt{font:500 clamp(17px,2vw,21px)/1.5 Inter,sans-serif}
+.face .hint{position:absolute;bottom:14px;right:20px;font-size:13px;color:var(--mute)}
+.meter{height:10px;background:var(--pale);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--pink));width:0;transition:width .4s}
+.stat{font-size:14px;color:var(--mute)}
+.q{background:var(--pale);border:2px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,36px)}
+.q h2{font-size:clamp(19px,2.4vw,25px);font-weight:600;line-height:1.35;margin-bottom:18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;font:500 16px/1.4 Inter,sans-serif;padding:14px 16px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt.right{border-color:var(--ok);background:var(--okpale)}
+.opt.wrong{border-color:var(--bad);background:var(--badpale)}
+.expl{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--bg);border-left:4px solid var(--pink)}
+.done{text-align:center;padding:30px 10px}
+.done .big{font:700 clamp(44px,8vw,72px)/1 Sora,sans-serif;color:var(--pink)}
+.missed{text-align:left;margin-top:20px}
+.missed li{margin-bottom:10px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.tbox{border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}
+.tbox h3{font-size:17px;margin-bottom:10px}
+.tbox label{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:15px;cursor:pointer}
+.tbox input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--pink)}
+.tbox .cnt{font-size:13px;color:var(--mute);font-weight:400;font-family:Inter,sans-serif}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+[hidden]{display:none!important}
+.lgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+.lnav{display:grid;gap:6px;position:sticky;top:16px}
+.lnav button{text-align:left;font:500 15px/1.3 Inter,sans-serif;padding:10px 12px;min-height:44px;border-radius:10px;border:1.5px solid transparent;background:none;color:var(--ink);cursor:pointer}
+.lnav button[aria-current=true]{background:var(--pale);border-color:var(--line);font-weight:600}
+.lnav .m{display:block;height:5px;margin-top:6px;background:var(--pale);border-radius:9px;overflow:hidden}
+.lnav .m i{display:block;height:100%;background:var(--pink)}
+.lsel{display:none;margin-bottom:14px}
+@media(max-width:860px){.lgrid{grid-template-columns:minmax(0,1fr)}.lnav{display:none}.lsel{display:block}}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.dot{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer;padding:0}
+.dot.done{background:var(--blue);border-color:var(--blue);color:#fff}
+.dot[aria-current=true]{outline:3px solid var(--pink);outline-offset:1px}
+.stepcard{background:var(--pale);border:2px solid var(--line);border-radius:18px;padding:clamp(18px,3.5vw,34px);min-height:300px}
+.kind{font-size:13px;color:var(--pink);font-weight:600;margin:0 0 6px}
+.ask{font:600 clamp(18px,2.2vw,22px)/1.35 Sora,Inter,sans-serif;margin:0 0 16px}
+.rd h3{font-size:clamp(20px,2.4vw,26px);margin-bottom:12px}
+.rd p,.rd li{font-size:17px;max-width:68ch}.rd ol,.rd ul{padding-left:22px}.rd li{margin-bottom:6px}
+.molfig{display:flex;justify-content:center;margin:8px 0 16px}
+.molfig svg{max-width:100%;height:auto;overflow:visible}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
+.gal.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.gal figure{margin:0;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between}
+.gal .molfig{margin:4px 0 8px}
+.gal figcaption{text-align:center;font-size:15px;line-height:1.4}
+.pf{color:var(--pink);font-weight:600}
+.at.hl{fill:var(--pink)}.cdot{fill:var(--pink)}
+.srow .molfig{justify-content:flex-start;margin:0}
+.srow.sfig{grid-template-columns:minmax(0,1fr)}.srow.sfig .bins{justify-content:flex-start}
+.bd{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.at{font:600 16px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.hit{fill:transparent;cursor:pointer;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:3 3}
+.hit:hover{fill:var(--pinkpale)}.hit.pick{fill:var(--pink);stroke:none}.hit.ans{fill:var(--ok);stroke:none}
+.pnum{font:700 14px Inter,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);margin-bottom:8px}
+.srow.right{border-color:var(--ok);background:var(--okpale)}.srow.wrong{border-color:var(--bad);background:var(--badpale)}
+.srow .it{font-weight:600;font-size:16px}
+.bins{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.bin{font:500 14px Inter,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;min-height:38px;cursor:pointer}
+.bin[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr)}.bins{justify-content:flex-start}}
+.orow{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);margin-bottom:8px}
+.orow .it{flex:1;font-weight:600}.orow.right{border-color:var(--ok);background:var(--okpale)}
+.mini{font:600 14px Inter,sans-serif;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.olab{font-size:13px;color:var(--mute);margin:4px 0}
+.bld{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bld select,.tin,.dna select{font:500 16px Inter,sans-serif;padding:9px 10px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.preview{margin:14px 0 0;font:600 20px Sora,Inter,sans-serif;color:var(--blue)}
+.dna{display:flex;flex-wrap:wrap;gap:8px}
+.dna .col{display:grid;gap:6px;justify-items:center}
+.dna .b{font:700 20px Sora,sans-serif;width:52px;text-align:center;padding:8px 0;border-radius:10px;background:var(--bg);border:1.5px solid var(--line)}
+.dna .col.right select{border-color:var(--ok);background:var(--okpale)}.dna .col.wrong select{border-color:var(--bad);background:var(--badpale)}
+.fbk{margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--bg);border-left:4px solid var(--line)}
+.fbk.good{border-left-color:var(--ok)}.fbk.bad{border-left-color:var(--bad)}
+.fbk:empty{display:none}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:600px){.tab{flex:1;padding:12px 8px}.face .hint{display:none}}
+@media(prefers-reduced-motion:reduce){.card,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>CHEM 111 Study Lab</h1>
+<p>Guided lessons, flashcards, practice quizzes, and a topic checklist for Chapters 10, 11, 12, 13 to 18 (selected), 19, 20, 21, and 24.</p>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" id="t-lessons" aria-selected="true">Guided lessons</button>
+<button class="tab" role="tab" id="t-cards" aria-selected="false">Flashcards</button>
+<button class="tab" role="tab" id="t-quiz" aria-selected="false">Quiz</button>
+<button class="tab" role="tab" id="t-topics" aria-selected="false">Topic checklist</button>
+</div></div></header>
+
+<main class="band"><div class="wrap">
+<p class="lbl" id="chiplbl">Choose chapters</p>
+<div class="chips" id="chips" aria-labelledby="chiplbl"></div>
+
+<section id="v-lessons">
+<div class="lgrid">
+<nav class="lnav" id="lnav" aria-label="Lessons"></nav>
+<div>
+<label class="lsel"><span class="lbl">Lesson</span><select id="lsel" class="btn" style="width:100%"></select></label>
+<div class="row" style="justify-content:space-between;margin-bottom:10px">
+<h2 id="ltitle" style="font-size:clamp(22px,3vw,30px)"></h2><span class="stat" id="lcount"></span></div>
+<div class="dots" id="ldots"></div>
+<div class="stepcard" id="lstep"></div>
+<div class="row" style="justify-content:space-between;margin-top:14px">
+<button class="btn" id="lback">Back</button>
+<button class="btn pri" id="lnext">Continue</button></div>
+</div></div>
+</section>
+
+<section id="v-cards" hidden>
+<div class="row" style="justify-content:space-between;margin-bottom:8px">
+<span class="stat" id="cstat"></span>
+<div class="row"><button class="btn" id="shuf">Shuffle</button><button class="btn" id="onlyLearn" aria-pressed="false">Only cards I'm still learning</button></div>
+</div>
+<div class="meter"><i id="cmeter"></i></div>
+<div class="stage"><div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard, press to flip">
+<div class="face front"><span class="tag" id="ctagF"></span><div class="txt" id="cfront"></div><span class="hint">Click or press space to flip</span></div>
+<div class="face back"><span class="tag" id="ctagB"></span><div class="txt" id="cback"></div></div>
+</div></div>
+<div class="row" style="justify-content:space-between">
+<button class="btn" id="prev">Previous</button>
+<div class="row"><button class="btn" id="learn">Still learning</button><button class="btn pink" id="know">Got it</button></div>
+<button class="btn" id="next">Next</button>
+</div>
+<p class="note">Arrow keys move between cards. Your "Got it" marks are saved in this browser only.</p>
+</section>
+
+<section id="v-quiz" hidden>
+<div class="row" style="justify-content:space-between;margin-bottom:8px">
+<span class="stat" id="qstat"></span>
+<div class="row"><label class="stat" for="qlen">Questions</label>
+<select id="qlen" class="btn" style="min-height:40px;padding:6px 10px"><option>10</option><option selected>15</option><option>25</option><option value="999">All</option></select>
+<button class="btn pri" id="qnew">New quiz</button></div>
+</div>
+<div class="meter" style="margin-bottom:16px"><i id="qmeter"></i></div>
+<div id="qbox"></div>
+</section>
+
+<section id="v-topics" hidden>
+<p class="stat" style="margin:0 0 14px">Check off each topic once you can explain it without notes. <span id="tsum"></span></p>
+<div class="topics" id="tlist"></div>
+<div class="row" style="margin-top:16px"><button class="btn" id="treset">Clear all checks</button></div>
+</section>
+
+</div></main>
+
+<script>
+{
+const CH=[
+{id:"10",name:"Ch 10 Organic basics"},
+{id:"11",name:"Ch 11 Alkanes"},
+{id:"12",name:"Ch 12 Alkenes, alkynes, aromatics"},
+{id:"P",name:"Ch 13 to 18 Properties"},
+{id:"R",name:"Ch 13 to 18 Reactions"},
+{id:"19",name:"Ch 19 Carbohydrates"},
+{id:"20",name:"Ch 20 Lipids"},
+{id:"21",name:"Ch 21 Proteins"},
+{id:"24",name:"Ch 24 Nucleic acids"}];
+const chName=id=>CH.find(c=>c.id===id).name;
+
+const TOPICS={
+"10":["What organic chemistry is","Organic vs inorganic compounds","Structural formulas and VSEPR bond angles","Bonding patterns of C, H, N, O, halogens","Drawing Lewis structures","Functional groups and why they matter","Alcohols and 1°, 2°, 3° classification","Amines and 1°, 2°, 3° classification","Aldehydes and ketones","Carboxylic acids","Esters and amides","Drawing isomers for a given formula"],
+"11":["Hydrocarbons and alkanes","Line-angle formulas","First ten unbranched alkanes","Constitutional isomers","IUPAC naming of alkanes","Alkyl groups","Cycloalkanes and naming","Cis-trans isomers in rings","Physical properties of alkanes","Combustion"],
+"12":["Alkenes and alkynes defined","Cis-trans isomerism in alkenes","IUPAC and common names","Cycloalkenes","Dienes, trienes, polyenes","Physical properties","Aromatic compounds and benzene","Naming aromatics (o, m, p)"],
+"P":["Alcohols: polarity and H-bonding","Amines: H-bonding by class","Aldehydes and ketones: polar C=O","Carboxylic acids: dimers and high bp","Esters and amides as carboxyl derivatives"],
+"R":["Acidity of alcohols and phenols","Dehydration of alcohols","Basicity of amines and amine salts","Oxidation of aldehydes","Reduction of aldehydes and ketones","Carboxylic acids with bases","Fischer esterification"],
+"19":["Roles of carbohydrates","Definition and Cn(H2O)m","Glucose, galactose, fructose","Carbohydrate structure"],
+"20":["Lipids defined by solubility","Three roles of lipids","Fatty acids","Saturated vs unsaturated","Example fatty acids"],
+"21":["Functions of proteins","Amino acids and zwitterions","Side chain classes at pH 7","Peptides and the peptide bond","Amino acids to proteins"],
+"24":["DNA as the molecule of heredity","Nucleotides","Purine and pyrimidine bases","DNA primary structure","Double helix","Base pairing","DNA vs RNA"]};
+
+const CARDS=[
+["10","What is organic chemistry?","The study of the compounds of carbon. Besides carbon they mostly contain hydrogen, oxygen, and nitrogen, with some sulfur, phosphorus, and halogens."],
+["10","Organic vs inorganic compounds: bonding and melting points","Organic compounds are mostly covalent, with low melting and boiling points, and many are flammable and insoluble in water. Inorganic compounds are often ionic, with high melting points, and many dissolve in water."],
+["10","Common bond angles predicted by VSEPR","4 regions of electron density: 109.5° (tetrahedral). 3 regions: 120° (trigonal planar). 2 regions: 180° (linear)."],
+["10","Bonds and lone pairs for C, N, O, and halogens in neutral molecules","C: 4 bonds, 0 lone pairs. N: 3 bonds, 1 lone pair. O: 2 bonds, 2 lone pairs. Halogen: 1 bond, 3 lone pairs. H: 1 bond."],
+["10","What is a functional group?","An atom or group of atoms in a molecule with a characteristic, predictable set of physical and chemical properties. Compounds with the same functional group react in similar ways."],
+["10","Alcohol functional group","An –OH (hydroxyl) group bonded to a tetrahedral (sp3) carbon. Example: ethanol, CH₃CH₂OH."],
+["10","How are alcohols classified as 1°, 2°, or 3°?","By the number of carbons bonded to the carbon that carries the –OH: one carbon = 1°, two = 2°, three = 3°."],
+["10","How are amines classified as 1°, 2°, or 3°?","By the number of carbons bonded directly to the nitrogen: RNH₂ = 1°, R₂NH = 2°, R₃N = 3°."],
+["10","Aldehyde vs ketone","Both have a C=O (carbonyl). In an aldehyde the carbonyl carbon is bonded to at least one H. In a ketone it is bonded to two carbons."],
+["10","Carboxylic acid functional group","–COOH (also written –CO₂H): a carbonyl and a hydroxyl on the same carbon."],
+["10","Ester vs amide","Ester: the H of –COOH is replaced by a carbon group (–COOR). Amide: the –OH of –COOH is replaced by an amino group (–CONH₂, –CONHR, –CONR₂)."],
+["10","The two alcohols with formula C₃H₈O","1-Propanol, CH₃CH₂CH₂OH, and 2-propanol, CH₃CH(OH)CH₃."],
+["10","The two aldehydes with formula C₄H₈O","Butanal, CH₃CH₂CH₂CHO, and 2-methylpropanal, (CH₃)₂CHCHO."],
+["11","What is an alkane?","A hydrocarbon (only C and H) with only carbon-carbon single bonds. General formula CₙH₂ₙ₊₂ for open chains."],
+["11","In a line-angle formula, what do lines, vertices, and line ends mean?","Each line is a C–C bond. Each vertex and each line end is a carbon. Hydrogens on carbon are not shown."],
+["11","Prefixes for 1 to 10 carbons","meth, eth, prop, but, pent, hex, hept, oct, non, dec."],
+["11","What are constitutional isomers?","Compounds with the same molecular formula but different connectivity of atoms. They are different compounds with different properties."],
+["11","How many constitutional isomers have the formula C₆H₁₄?","Five: hexane, 2-methylpentane, 3-methylpentane, 2,2-dimethylbutane, 2,3-dimethylbutane."],
+["11","What is an alkyl group?","A group made by removing one H from an alkane, written R–. Named by changing -ane to -yl (methane to methyl)."],
+["11","Name the four alkyl groups with four carbons","Butyl, isobutyl, sec-butyl, and tert-butyl."],
+["11","Steps for naming a branched alkane","Find the longest chain (parent). Number from the end nearest the first substituent. Name and number each substituent. Use di-, tri-, tetra- for repeats. List substituents alphabetically."],
+["11","Which prefixes are ignored when alphabetizing substituents?","di-, tri-, tetra- and the hyphenated sec- and tert-. (iso is not ignored.)"],
+["11","Naming a cycloalkane","Add cyclo- to the alkane name for the ring size. With one substituent, no number is needed. With two or more, number to give the lowest set of numbers."],
+["11","Cis vs trans on a ring","Cis: both substituents on the same side of the ring. Trans: on opposite sides. They cannot interconvert without breaking bonds."],
+["11","Why are alkanes nonpolar?","The C–H electronegativity difference is only 2.5 − 2.1 = 0.4, so C–H bonds are essentially nonpolar. Only London dispersion forces act between molecules."],
+["11","How do size and branching affect alkane boiling points?","Boiling point rises with molecular weight (more dispersion forces). Branching lowers boiling point because branched molecules are more compact with less surface contact."],
+["11","Are alkanes soluble in water?","No. They cannot hydrogen bond with water. They dissolve in each other (like dissolves like) and are less dense than water, so they float."],
+["11","Combustion of methane","CH₄ + 2 O₂ → CO₂ + 2 H₂O + energy. This oxidation is why alkanes are used as fuels."],
+["12","Alkene vs alkyne","Alkene: at least one C=C double bond (simplest: ethylene, CH₂=CH₂). Alkyne: at least one C≡C triple bond (simplest: acetylene, HC≡CH)."],
+["12","When does an alkene show cis-trans isomerism?","When each carbon of the C=C has two different groups on it. Rotation about the double bond is restricted, so the groups are locked in place."],
+["12","Rules for naming an alkene","Parent = longest chain containing the C=C. Number from the end giving the C=C carbons the lower numbers. Locate the double bond by its first carbon. Change -ane to -ene."],
+["12","Name CH₃CH=CHCH₃ including geometry if both CH₃ groups are on the same side","cis-2-butene."],
+["12","How are alkynes named?","Same rules as alkenes, but with the ending -yne. Example: CH₃C≡CH is propyne."],
+["12","Common names still used for small alkenes and alkynes","Ethylene (ethene), propylene (propene), acetylene (ethyne)."],
+["12","Numbering a cycloalkene","The double bond carbons are C1 and C2. Number in the direction that gives the substituent encountered first the lower number. The double bond position is not written."],
+["12","What is a diene? A polyene?","A diene has two C=C bonds (alkadiene), a triene three. A polyene has several double bonds."],
+["12","Physical properties of alkenes and alkynes","Nonpolar, with only London dispersion forces. Properties are similar to alkanes of the same carbon skeleton: insoluble in water, lower density than water."],
+["12","What is an aromatic compound (arene)?","A hydrocarbon containing one or more benzene-like rings. Ar– stands for an aromatic group made by removing an H from an arene."],
+["12","What is the phenyl group?","C₆H₅–, the group left when one H is removed from benzene. Abbreviated Ph–."],
+["12","Retained common names for monosubstituted benzenes","Toluene (methyl), phenol (–OH), aniline (–NH₂), benzoic acid (–COOH), styrene (vinyl), anisole (–OCH₃)."],
+["12","Ortho, meta, para","Ortho (o) = 1,2 positions. Meta (m) = 1,3. Para (p) = 1,4."],
+["12","Naming a benzene with three or more substituents","If one substituent gives a special name (like toluene or phenol), name as a derivative of it with that group at C1. Otherwise number to give the lowest numbers and list substituents alphabetically."],
+["P","Why do alcohols boil much higher than alkanes of similar molecular weight?","The polar O–H group lets alcohol molecules hydrogen bond to each other, which takes more energy to overcome."],
+["P","Why are small alcohols soluble in water?","Their –OH groups hydrogen bond with water. Solubility drops as the hydrocarbon part gets larger."],
+["P","Which amines can hydrogen bond with each other?","1° and 2° amines (they have N–H bonds). 3° amines have no N–H, so they cannot H-bond with each other, though they can accept H-bonds from water."],
+["P","Why is an N–H···N hydrogen bond weaker than O–H···O?","The N–H electronegativity difference (3.0 − 2.1 = 0.9) is smaller than O–H (3.5 − 2.1 = 1.4), so the N–H bond is less polar."],
+["P","Boiling points of aldehydes and ketones compared with alkanes and alcohols","Higher than alkanes (polar C=O gives dipole-dipole attractions) but lower than alcohols (they cannot hydrogen bond with each other)."],
+["P","Why are low molecular weight aldehydes and ketones water soluble?","The carbonyl oxygen accepts hydrogen bonds from water."],
+["P","Why do carboxylic acids have unusually high boiling points?","Three polar bonds (C=O, C–O, O–H) and strong hydrogen bonding, including pairs of molecules held together as hydrogen-bonded dimers."],
+["P","Rank water solubility for compounds of similar molecular weight: alcohol, carboxylic acid, aldehyde, alkane","Carboxylic acid > alcohol > aldehyde > alkane."],
+["P","How are esters and amides related to carboxylic acids?","Each forms from a carboxylic acid by loss of H₂O: acid + alcohol gives an ester; acid + amine (or ammonia) gives an amide."],
+["R","How acidic are alcohols compared with water? Phenols?","Alcohols have about the same pKa as water, so their solutions are neutral. Phenols are weak acids and react with strong bases like NaOH."],
+["R","What is dehydration of an alcohol?","Acid-catalyzed (H₂SO₄ or H₃PO₄, with heat) removal of H₂O from adjacent carbons, giving an alkene."],
+["R","Why are amines basic?","The lone pair on nitrogen accepts a proton: RNH₂ + H₂O ⇌ RNH₃⁺ + OH⁻. Their aqueous solutions are basic."],
+["R","Amine + strong acid","Forms a water-soluble ammonium salt: CH₃NH₂ + HCl → CH₃NH₃⁺ Cl⁻. This works even for amines insoluble in water."],
+["R","Oxidation of an aldehyde","Aldehydes are oxidized to carboxylic acids (for example by K₂Cr₂O₇). They oxidize so easily that even air (O₂) does it. Ketones resist oxidation."],
+["R","Reduction of aldehydes and ketones with H₂ and a metal catalyst","C=O becomes CH–OH. Aldehyde gives a 1° alcohol. Ketone gives a 2° alcohol."],
+["R","Carboxylic acid + NaOH","Forms a water-soluble carboxylate salt and water: CH₃COOH + NaOH → CH₃COO⁻ Na⁺ + H₂O."],
+["R","Fischer esterification","Carboxylic acid + alcohol, with an acid catalyst (usually H₂SO₄), gives an ester + water."],
+["R","Which acid and alcohol make ethyl acetate (CH₃COOCH₂CH₃)?","Acetic acid (CH₃COOH) and ethanol (CH₃CH₂OH)."],
+["19","Main roles of carbohydrates","Chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose). They are the most abundant organic compounds in the plant world."],
+["19","Definition of a carbohydrate","A polyhydroxyaldehyde or polyhydroxyketone, or a substance that gives these on hydrolysis. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon."],
+["19","Which three hexoses are most important in human metabolism?","D-glucose, D-galactose, and D-fructose."],
+["19","Aldose or ketose: glucose, galactose, fructose","Glucose and galactose are aldohexoses (aldehyde group). Fructose is a ketohexose (ketone group)."],
+["19","Normal blood glucose concentration","About 65 to 110 mg/dL."],
+["20","How are lipids defined?","By solubility: insoluble in water but soluble in organic solvents like diethyl ether, dichloromethane, and acetone."],
+["20","Three major roles of lipids","Energy storage, membrane components that separate aqueous compartments, and chemical messengers."],
+["20","What is a fatty acid?","A long-chain carboxylic acid from animal fats, vegetable oils, or membrane phospholipids. Most have an unbranched chain with an even number of carbons."],
+["20","Why are saturated fatty acids solid at room temperature?","Their straight chains pack closely, maximizing London dispersion forces."],
+["20","Why are unsaturated fatty acids liquid at room temperature?","Cis double bonds put kinks in the chains, which disrupts packing and weakens dispersion forces."],
+["20","Examples: stearic, oleic, linoleic acid","Stearic: 18 carbons, saturated. Oleic: 18 carbons, one cis C=C. Linoleic: 18 carbons, two cis C=C."],
+["21","Name several functions of proteins","Structure (collagen, keratin), catalysis (enzymes), movement (actin, myosin), transport (hemoglobin), hormones (insulin), protection (fibrinogen, antibodies), storage (casein, ovalbumin)."],
+["21","What is an amino acid?","A compound with both an amino group and a carboxyl group. In proteins they are α-amino acids, with both groups on the same carbon."],
+["21","What is a zwitterion?","An internal salt: the amino acid carries –NH₃⁺ and –COO⁻ at the same time, so it has no net charge. This is the main form near neutral pH."],
+["21","Four side chain classes at pH 7","Nonpolar, polar (neutral), acidic (Asp, Glu), and basic (Lys, Arg, His)."],
+["21","What is a peptide bond?","The amide bond formed between the carboxyl group of one amino acid and the amino group of the next, with loss of H₂O."],
+["21","Dipeptide, tripeptide, polypeptide","Two, three, or many amino acids joined by peptide bonds. Chains are written from the N-terminus (free –NH₃⁺) to the C-terminus (free –COO⁻)."],
+["24","What are the three parts of a nucleotide?","A five-carbon sugar, a phosphate group, and a nitrogenous base."],
+["24","Which bases are purines and which are pyrimidines?","Purines (two rings): adenine (A), guanine (G). Pyrimidines (one ring): cytosine (C), thymine (T), uracil (U)."],
+["24","What is the primary structure of DNA?","The sequence of bases along a backbone of alternating deoxyribose and phosphate groups."],
+["24","Who proposed the double helix, and when?","James Watson and Francis Crick, in 1953."],
+["24","Base pairing rules and hydrogen bonds","A pairs with T by two hydrogen bonds. G pairs with C by three hydrogen bonds."],
+["24","DNA vs RNA","DNA: deoxyribose, double stranded, A G C T, stores genetic information, in the nucleus. RNA: ribose, single stranded, A G C U, used to make proteins."]
+].map((c,i)=>({i,ch:c[0],f:c[1],b:c[2]}));
+
+const QUIZ=[
+["10","Which property is typical of organic compounds?",["High melting points","Mostly ionic bonding","Low boiling points and often flammable","Usually very soluble in water"],2,"Organic compounds are mostly covalent molecules with weak intermolecular forces, so they melt and boil at low temperatures, and many burn."],
+["10","What bond angle does VSEPR predict around a carbon with four single bonds?",["90°","109.5°","120°","180°"],1,"Four regions of electron density give a tetrahedral shape, 109.5°."],
+["10","In a neutral molecule, oxygen usually has",["2 bonds and 2 lone pairs","3 bonds and 1 lone pair","1 bond and 3 lone pairs","4 bonds and 0 lone pairs"],0,"Oxygen has 6 valence electrons: 2 shared in bonds, 4 in two lone pairs."],
+["10","(CH₃)₃COH is classified as a",["1° alcohol","2° alcohol","3° alcohol","phenol"],2,"The carbon bearing –OH is bonded to three other carbons, so it is a 3° alcohol."],
+["10","(CH₃)₂NH is a",["1° amine","2° amine","3° amine","amide"],1,"Two carbons are bonded directly to the nitrogen."],
+["10","Which functional group is present in CH₃COOCH₃?",["Carboxylic acid","Ketone","Ester","Ether"],2,"The H of the carboxyl group has been replaced by a carbon group (–COOCH₃): an ester."],
+["10","Which compound is a ketone?",["CH₃CH₂CHO","CH₃COCH₃","CH₃COOH","CH₃CH₂OH"],1,"In CH₃COCH₃ (acetone) the carbonyl carbon is bonded to two carbons."],
+["10","How many carboxylic acids have the formula C₃H₆O₂?",["One","Two","Three","None"],0,"Only propanoic acid, CH₃CH₂COOH."],
+["11","Which statement best describes constitutional isomers?",["Same formula, same connectivity","Same formula, different connectivity","Different formulas, same properties","Mirror images"],1,"Constitutional isomers share a molecular formula but connect their atoms differently."],
+["11","What is the IUPAC name for CH₃CH(CH₃)CH₂CH₃?",["2-Methylbutane","3-Methylbutane","Isopentane only","Pentane"],0,"The longest chain is 4 carbons (butane). Number from the end nearer the methyl, which puts it at C2."],
+["11","What is the name of the alkane with 7 carbons in an unbranched chain?",["Hexane","Heptane","Octane","Pentane"],1,"hept = 7."],
+["11","A compound has one ethyl and two methyl groups. Which is listed first in its name?",["Dimethyl, because d comes before e","Ethyl, because di- is ignored and e comes before m","Methyl, because it is smaller","Either order is correct"],1,"Ignore di- when alphabetizing. Compare ethyl and methyl: e comes before m, as in 3-ethyl-2,2-dimethylpentane."],
+["11","Which has the highest boiling point?",["Butane","Pentane","2,2-Dimethylpropane","Hexane"],3,"Hexane has the largest molecular weight and an unbranched chain, so it has the most dispersion forces."],
+["11","Pentane and 2,2-dimethylpropane are isomers. Which boils lower?",["Pentane","2,2-Dimethylpropane","They boil at the same temperature","Cannot be predicted"],1,"Branching makes a molecule more compact, lowering surface contact and boiling point."],
+["11","Why are alkanes insoluble in water?",["They are ionic","They cannot hydrogen bond with water","They are denser than water","They react with water"],1,"Water molecules hydrogen bond to each other, and nonpolar alkanes cannot take part."],
+["11","In cis-1,2-dimethylcyclopentane, the methyl groups are",["On opposite sides of the ring","On the same side of the ring","On the same carbon","In the plane of the ring only"],1,"Cis means on the same side."],
+["11","What are the products of complete combustion of propane?",["C and H₂","CO₂ and H₂O","CO and H₂","CH₄ and O₂"],1,"C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O."],
+["12","Which alkene can exist as cis and trans isomers?",["CH₂=CH₂","CH₂=CHCH₃","CH₃CH=CHCH₃","(CH₃)₂C=CH₂"],2,"In 2-butene each double bond carbon has two different groups (H and CH₃)."],
+["12","What is the IUPAC name of CH₂=CHCH₂CH₃?",["1-Butene","2-Butene","3-Butene","Butyne"],0,"Number from the end that gives the double bond the lowest number: C1."],
+["12","What is the IUPAC name of HC≡CCH₂CH₃?",["1-Butyne","2-Butyne","1-Butene","Butane"],0,"Triple bond starts at C1, ending -yne."],
+["12","The common name ethylene refers to",["HC≡CH","CH₂=CH₂","CH₃CH₃","C₆H₆"],1,"Ethylene is ethene, the simplest alkene."],
+["12","Alkenes and alkynes are attracted to each other mainly by",["Hydrogen bonds","Ionic bonds","London dispersion forces","Dipole-dipole forces from C=O"],2,"They are nonpolar, so only dispersion forces act."],
+["12","A benzene ring with substituents at C1 and C3 is described as",["ortho","meta","para","geminal"],1,"Meta = 1,3."],
+["12","What is the common name for methylbenzene?",["Phenol","Aniline","Toluene","Styrene"],2,"Toluene is C₆H₅CH₃."],
+["12","C₆H₅NH₂ is",["Aniline","Phenol","Benzoic acid","Anisole"],0,"An amino group on benzene is aniline."],
+["P","Ethanol (MW 46) boils at 78 °C, while propane (MW 44) boils at −42 °C. The main reason is",["Ethanol is heavier","Ethanol molecules hydrogen bond","Propane is ionic","Propane is branched"],1,"Hydrogen bonding between –OH groups greatly raises the boiling point."],
+["P","Which amine cannot hydrogen bond with other molecules of itself?",["CH₃NH₂","(CH₃)₂NH","(CH₃)₃N","CH₃CH₂NH₂"],2,"Trimethylamine (3°) has no N–H bond."],
+["P","Why are amine hydrogen bonds weaker than alcohol hydrogen bonds?",["N is larger than O","N–H is less polar than O–H","Amines have no lone pairs","Amines are ionic"],1,"ΔEN for N–H is 0.9; for O–H it is 1.4."],
+["P","Compared with an alcohol of similar molecular weight, an aldehyde has",["A higher boiling point","A lower boiling point","The same boiling point","No boiling point"],1,"Aldehydes have dipole-dipole attractions but cannot hydrogen bond to one another."],
+["P","Which has the highest boiling point among compounds of similar molecular weight?",["Alkane","Aldehyde","Alcohol","Carboxylic acid"],3,"Carboxylic acids form hydrogen-bonded dimers and are the most polar."],
+["P","An ester forms from a carboxylic acid and an alcohol with loss of",["CO₂","H₂","H₂O","O₂"],2,"Esters and amides are each related to a carboxylic acid by loss of water."],
+["R","An aqueous solution of ethanol has a pH of about",["2","5","7","11"],2,"Alcohols have about the same acidity as water, so the solution is neutral."],
+["R","Heating 2-propanol with H₂SO₄ gives",["Propene","Propanal","Propanoic acid","Propane"],0,"Acid-catalyzed dehydration removes H₂O to form an alkene."],
+["R","What forms when CH₃NH₂ reacts with HCl?",["CH₃Cl + NH₃","CH₃NH₃⁺ Cl⁻","CH₃NHCl + H₂","No reaction"],1,"The amine's lone pair accepts a proton, giving a water-soluble ammonium salt."],
+["R","An aqueous solution of an amine is",["Acidic","Neutral","Basic","Always insoluble"],2,"RNH₂ + H₂O ⇌ RNH₃⁺ + OH⁻ produces hydroxide."],
+["R","Oxidizing propanal with K₂Cr₂O₇ gives",["1-Propanol","Propanoic acid","Propanone","Propene"],1,"Aldehydes are oxidized to carboxylic acids."],
+["R","Reducing butanone (a ketone) with H₂ and Pt gives",["A 1° alcohol","A 2° alcohol","A 3° alcohol","A carboxylic acid"],1,"Reduction of a ketone gives a secondary alcohol."],
+["R","Reducing an aldehyde with H₂ and a metal catalyst gives",["A 1° alcohol","A 2° alcohol","A ketone","An ester"],0,"The –CHO becomes –CH₂OH."],
+["R","CH₃COOH + NaOH →",["CH₃COONa + H₂O","CH₃CH₂OH + NaO","CH₃COOCH₃","No reaction"],0,"Carboxylic acids react with strong bases to give water-soluble carboxylate salts."],
+["R","Which reactants form methyl propanoate (CH₃CH₂COOCH₃) by Fischer esterification?",["Propanoic acid + methanol","Methanoic acid + propanol","Propanal + methanol","Propanoic acid + methane"],0,"The acid part (propanoate) comes from propanoic acid; the alcohol part (methyl) from methanol."],
+["R","Fischer esterification requires",["A base catalyst","An acid catalyst","Light","H₂ and Pt"],1,"A carboxylic acid and alcohol react with an acid catalyst, usually H₂SO₄."],
+["19","Carbohydrates are best defined as",["Long-chain carboxylic acids","Polyhydroxyaldehydes or polyhydroxyketones","Polymers of amino acids","Polymers of nucleotides"],1,"That definition also includes substances that hydrolyze to them."],
+["19","Which monosaccharide is a ketose?",["Glucose","Galactose","Fructose","Ribose"],2,"Fructose has a ketone group."],
+["19","Which carbohydrate gives plants structural support?",["Glycogen","Cellulose","Glucose","Starch"],1,"Cellulose is a structural polysaccharide in plant cell walls."],
+["20","Lipids are grouped together because they",["All contain nitrogen","Share solubility: insoluble in water, soluble in organic solvents","Are all fatty acids","Are all proteins"],1,"Lipids are defined by solubility, not by one functional group."],
+["20","Unsaturated fatty acids are liquids at room temperature because",["They have higher molecular weights","Cis double bonds prevent tight packing","They hydrogen bond strongly","They are ionic"],1,"Kinks from cis double bonds reduce dispersion forces between chains."],
+["20","Which is NOT a major role of lipids?",["Energy storage","Membrane structure","Chemical messengers","Storing genetic information"],3,"Genetic information is stored in DNA."],
+["21","At pH 7, an amino acid with a neutral side chain exists mainly as",["An uncharged molecule","A zwitterion","A cation only","An anion only"],1,"It carries –NH₃⁺ and –COO⁻ at once."],
+["21","Which amino acid has an acidic side chain?",["Lysine","Glutamic acid","Alanine","Serine"],1,"Aspartic acid and glutamic acid have carboxyl side chains."],
+["21","A peptide bond is a type of",["Ester bond","Amide bond","Hydrogen bond","Glycosidic bond"],1,"It links the carboxyl of one amino acid to the amino group of the next."],
+["21","Which protein's main function is oxygen transport?",["Collagen","Hemoglobin","Casein","Insulin"],1,"Hemoglobin carries O₂ in the blood."],
+["24","A nucleotide is made of",["Sugar, phosphate, base","Amino acid, sugar, phosphate","Fatty acid, glycerol, phosphate","Sugar and base only"],0,"All three parts are needed."],
+["24","Which base is found in RNA but not DNA?",["Adenine","Thymine","Uracil","Guanine"],2,"RNA uses uracil in place of thymine."],
+["24","How many hydrogen bonds hold a G–C pair together?",["One","Two","Three","Four"],2,"G–C has three; A–T has two."],
+["24","Which are purines?",["C and T","A and G","C and U","T and U"],1,"Adenine and guanine have two fused rings."],
+["24","The sugar in DNA is",["Ribose","Deoxyribose","Glucose","Fructose"],1,"Deoxyribose lacks the –OH at C2 that ribose has."],
+["24","If one DNA strand reads 5′-ATGC-3′, the complementary strand reads",["5′-TACG-3′","3′-TACG-5′","3′-UACG-5′","5′-ATGC-3′"],1,"A pairs with T and G with C; the strands run in opposite directions."]
+].map(q=>({ch:q[0],q:q[1],o:q[2],a:q[3],e:q[4]}));
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let sel=new Set(store.get("c111sel",CH.map(c=>c.id)));
+let known=new Set(store.get("c111known",[]));
+let checked=new Set(store.get("c111topics",[]));
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function drawChips(){
+  const all=sel.size===CH.length;
+  $("chips").innerHTML=`<button class="chip" data-c="all" aria-pressed="${all}">All chapters</button>`+CH.map(c=>`<button class="chip" data-c="${c.id}" aria-pressed="${sel.has(c.id)&&!all}">${c.name}</button>`).join('');
+}
+$("chips").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;const c=b.dataset.c;
+  if(c==="all")sel=new Set(CH.map(x=>x.id));
+  else if(sel.size===CH.length)sel=new Set([c]);
+  else{sel.has(c)?sel.delete(c):sel.add(c);if(!sel.size)sel=new Set(CH.map(x=>x.id))}
+  store.set("c111sel",[...sel]);drawChips();buildDeck();newQuiz();drawTopics();
+});
+
+/* Flashcards */
+let deck=[],pos=0,onlyLearn=false;
+function buildDeck(keepOrder){
+  deck=CARDS.filter(c=>sel.has(c.ch)&&(!onlyLearn||!known.has(c.i)));
+  if(!keepOrder)pos=0;pos=Math.min(pos,Math.max(deck.length-1,0));showCard();
+}
+function showCard(){
+  const card=$("card");card.classList.remove("flip");
+  const pool=CARDS.filter(c=>sel.has(c.ch));const k=pool.filter(c=>known.has(c.i)).length;
+  $("cmeter").style.width=(pool.length?k/pool.length*100:0)+"%";
+  $("cstat").textContent=`${k} of ${pool.length} cards marked "Got it"`;
+  if(!deck.length){$("cfront").textContent=onlyLearn?"You've marked every card in these chapters. Nice work.":"No cards here.";$("cback").textContent="";$("ctagF").textContent="";$("ctagB").textContent="";return}
+  const c=deck[pos];
+  $("ctagF").textContent=`${chName(c.ch)} · card ${pos+1} of ${deck.length}`;
+  $("ctagB").textContent=known.has(c.i)?"Marked: got it":"Answer";
+  $("cfront").textContent=c.f;$("cback").textContent=c.b;
+  $("prev").disabled=pos===0;$("next").disabled=pos>=deck.length-1;
+}
+const flip=()=>{if(deck.length)$("card").classList.toggle("flip")};
+const go=d=>{const n=pos+d;if(n>=0&&n<deck.length){pos=n;showCard()}};
+$("card").addEventListener("click",flip);
+$("card").addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}});
+$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
+$("shuf").onclick=()=>{deck=shuffle(deck);pos=0;showCard()};
+$("onlyLearn").onclick=()=>{onlyLearn=!onlyLearn;$("onlyLearn").setAttribute("aria-pressed",onlyLearn);$("onlyLearn").classList.toggle("pri",onlyLearn);buildDeck()};
+function mark(isKnown){
+  if(!deck.length)return;const c=deck[pos];
+  isKnown?known.add(c.i):known.delete(c.i);store.set("c111known",[...known]);
+  if(onlyLearn&&isKnown){deck.splice(pos,1);if(pos>=deck.length)pos=Math.max(deck.length-1,0);showCard()}
+  else if(pos<deck.length-1){pos++;showCard()}else showCard();
+}
+$("know").onclick=()=>mark(true);$("learn").onclick=()=>mark(false);
+document.addEventListener("keydown",e=>{
+  if($("v-cards").hidden||/INPUT|SELECT/.test(e.target.tagName))return;
+  if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);
+});
+
+/* Quiz */
+let qs=[],qi=0,score=0,answered=false,missed=[];
+function newQuiz(){
+  const n=+$("qlen").value;
+  qs=shuffle(QUIZ.filter(q=>sel.has(q.ch))).slice(0,n).map(q=>{const order=shuffle(q.o.map((t,i)=>i));return{...q,o:order.map(i=>q.o[i]),a:order.indexOf(q.a)}});
+  qi=0;score=0;missed=[];showQ();
+}
+function showQ(){
+  answered=false;const box=$("qbox");
+  $("qmeter").style.width=(qs.length?qi/qs.length*100:0)+"%";
+  if(!qs.length){box.innerHTML='<div class="q">No questions for these chapters.</div>';$("qstat").textContent="";return}
+  if(qi>=qs.length){
+    const pct=Math.round(score/qs.length*100);
+    $("qstat").textContent="Quiz complete";
+    box.innerHTML=`<div class="q done"><div class="big">${score} / ${qs.length}</div><p>${pct}% correct. ${pct>=90?"Excellent.":pct>=70?"Solid. Review the ones you missed.":"Keep practicing. Try the flashcards for these topics."}</p>
+    ${missed.length?`<div class="missed"><h3 style="font-size:18px;margin-bottom:10px">Review these</h3><ol>${missed.map(m=>`<li><span class="q-t"></span><br><span class="stat">Answer: <span class="q-a"></span></span></li>`).join('')}</ol></div>`:''}
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn pri" id="again">Take another quiz</button></div></div>`;
+    box.querySelectorAll(".missed li").forEach((li,i)=>{li.querySelector(".q-t").textContent=missed[i].q;li.querySelector(".q-a").textContent=missed[i].o[missed[i].a]});
+    $("again").onclick=newQuiz;return;
+  }
+  const q=qs[qi];
+  $("qstat").textContent=`Question ${qi+1} of ${qs.length} · Score ${score}`;
+  box.innerHTML=`<div class="q"><p class="stat" style="margin:0 0 6px"></p><h2></h2><div class="opts">${q.o.map((t,i)=>`<button class="opt" data-i="${i}"></button>`).join('')}</div><div id="fb"></div></div>`;
+  box.querySelector(".stat").textContent=chName(q.ch);box.querySelector("h2").textContent=q.q;
+  box.querySelectorAll(".opt").forEach((b,i)=>{b.textContent=q.o[i];b.onclick=()=>answer(i)});
+}
+function answer(i){
+  if(answered)return;answered=true;const q=qs[qi];const opts=$("qbox").querySelectorAll(".opt");
+  opts[q.a].classList.add("right");
+  if(i===q.a)score++;else{opts[i].classList.add("wrong");missed.push(q)}
+  opts.forEach(b=>b.disabled=true);
+  const fb=$("fb");fb.className="expl";
+  fb.innerHTML=`<strong></strong> <span></span><div class="row" style="margin-top:12px"><button class="btn pri" id="qnext">${qi===qs.length-1?"See results":"Next question"}</button></div>`;
+  fb.querySelector("strong").textContent=i===q.a?"Correct.":"Not quite.";fb.querySelector("strong").style.fontWeight="600";
+  fb.querySelector("span").textContent=q.e;
+  $("qnext").onclick=()=>{qi++;showQ()};$("qnext").focus();
+  $("qstat").textContent=`Question ${qi+1} of ${qs.length} · Score ${score}`;
+}
+$("qnew").onclick=newQuiz;$("qlen").onchange=newQuiz;
+
+/* Topics */
+function drawTopics(){
+  const ids=CH.filter(c=>sel.has(c.id));let tot=0,done=0;
+  $("tlist").innerHTML=ids.map(c=>{const list=TOPICS[c.id];const d=list.filter((t,j)=>checked.has(c.id+":"+j)).length;tot+=list.length;done+=d;
+    return `<div class="tbox"><h3>${c.name} <span class="cnt">${d}/${list.length}</span></h3>${list.map((t,j)=>`<label><input type="checkbox" data-k="${c.id}:${j}" ${checked.has(c.id+":"+j)?"checked":""}><span>${t}</span></label>`).join('')}</div>`}).join('');
+  $("tsum").textContent=`${done} of ${tot} checked.`;
+}
+$("tlist").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?checked.add(k):checked.delete(k);store.set("c111topics",[...checked]);drawTopics()});
+$("treset").onclick=()=>{checked.clear();store.set("c111topics",[]);drawTopics()};
+
+/* Tabs */
+const views={lessons:"v-lessons",cards:"v-cards",quiz:"v-quiz",topics:"v-topics"};
+function setTab(name){
+  Object.entries(views).forEach(([k,v])=>{$(v).hidden=k!==name;$("t-"+k).setAttribute("aria-selected",k===name)});
+  $("chips").hidden=$("chiplbl").hidden=name==="lessons";
+  try{if(location.hash.slice(1)!==name)history.replaceState(null,"","#"+name)}catch(e){}
+}
+Object.keys(views).forEach(k=>$("t-"+k).onclick=()=>setTab(k));
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(views[h])setTab(h)});
+
+drawChips();buildDeck();newQuiz();drawTopics();
+setTab(views[location.hash.slice(1)]?location.hash.slice(1):"lessons");
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* molecule figures */
+const zig=(n,y0=110,x0=40)=>({a:Array.from({length:n},(_,i)=>[x0+i*50,i%2?y0-30:y0]),b:Array.from({length:n-1},(_,i)=>[i,i+1])});
+const F={};
+F.hexane={...zig(6),w:320,h:140};
+F.pentane={...zig(5),w:280,h:140};
+F.m3hex=(()=>{const z=zig(6);z.a.push([140,165]);z.b.push([2,6]);return{...z,w:320,h:185}})();
+F.trap={a:[[40,150],[90,120],[140,150],[190,120],[240,150],[190,65],[240,35]],b:[[0,1],[1,2],[2,3],[3,4],[3,5],[5,6]],w:280,h:175};
+F.dm23={a:[[40,120],[90,90],[140,120],[190,90],[240,120],[90,35],[140,175]],b:[[0,1],[1,2],[2,3],[3,4],[1,5],[2,6]],w:280,h:195};
+F.ring=(()=>{const cx=150,cy=125,R=55,a=[];for(let k=0;k<6;k++){const t=(-90+60*k)*Math.PI/180;a.push([cx+R*Math.cos(t),cy+R*Math.sin(t)])}a.push([cx,cy-R-48,"CH₃"]);
+  return{a,b:[[0,1,2],[1,2],[2,3,2],[3,4],[4,5,2],[5,0],[0,6]],c:[cx,cy],w:300,h:205}})();
+
+/* full structural formula: heavy atoms on a grid, hydrogens added automatically */
+function full(heavy,bonds,hl){
+  const U=46,V={C:4,N:3,O:2},occ=new Set(heavy.map(([s,c,r])=>c+","+r)),a=heavy.map(([s,c,r])=>[c,r,s]),b=bonds.map(x=>x.slice());
+  heavy.forEach(([s,c,r],i)=>{let need=V[s]-bonds.filter(x=>x[0]===i||x[1]===i).reduce((t,x)=>t+(x[2]||1),0);
+    let ox=0,oy=0;bonds.forEach(x=>{const j=x[0]===i?x[1]:x[1]===i?x[0]:-1;if(j>=0){ox-=heavy[j][1]-c;oy-=heavy[j][2]-r}});
+    const dirs=[[1,0],[0,1],[-1,0],[0,-1]].map(d=>({d,v:d[0]*ox+d[1]*oy})).sort((p,q)=>q.v-p.v);
+    for(const {d} of dirs){if(need<=0)break;const k=(c+d[0])+","+(r+d[1]);if(occ.has(k))continue;occ.add(k);a.push([c+d[0],r+d[1],"H"]);b.push([i,a.length-1]);need--}});
+  return{a:a.map(([c,r,s],i)=>[c*U,r*U,s,(hl||[]).includes(i)]),b};
+}
+/* condensed groups drawn with bonds */
+const cond=(a,b)=>({a:a.map(([t,x,y,h])=>[x,y,t,!!h]),b});
+const glyphW=t=>[...t].reduce((w,ch)=>w+(/[₀-₉]/.test(ch)?6.5:11),0);
+
+function molSVG(f,hits){
+  const P=30,xs=f.a.map(p=>p[0]),ys=f.a.map(p=>p[1]),x0=Math.min(...xs)-P,y0=Math.min(...ys)-P,W=Math.max(...xs)-x0+P,H=Math.max(...ys)-y0+P;
+  const cut=(i,dx,dy)=>{const t=f.a[i][2];if(!t)return 0;const hw=glyphW(t)/2+4,hh=12,L=Math.hypot(dx,dy);return Math.min(Math.abs(dx)>.01?hw*L/Math.abs(dx):1e9,Math.abs(dy)>.01?hh*L/Math.abs(dy):1e9)};
+  let s=f.b.map(([i,j,o])=>{let[x1,y1]=f.a[i],[x2,y2]=f.a[j];const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+    const c1=cut(i,dx,dy),c2=cut(j,dx,dy);x1+=ux*c1;y1+=uy*c1;x2-=ux*c2;y2-=uy*c2;
+    const ln=(a,b,c,d)=>`<line class="bd" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+    if(o===2&&(f.a[i][2]||f.a[j][2])){const nx=-uy*3.5,ny=ux*3.5;return ln(x1+nx,y1+ny,x2+nx,y2+ny)+ln(x1-nx,y1-ny,x2-nx,y2-ny)}
+    let l=ln(x1,y1,x2,y2);
+    if(o===2){let nx=-uy*8,ny=ux*8;
+      if(f.c){const mx=(x1+x2)/2,my=(y1+y2)/2;if((f.c[0]-mx)*nx+(f.c[1]-my)*ny<0){nx=-nx;ny=-ny}}
+      const sx=dx*.15,sy=dy*.15;l+=ln(x1+nx+sx,y1+ny+sy,x2+nx-sx,y2+ny-sy)}
+    return l}).join('');
+  s+=f.a.map(([x,y,t,h])=>t?`<text class="at${h?" hl":""}" x="${x}" y="${y}">${t}</text>`:'').join('');
+  if(f.dots)s+=f.a.map(([x,y,t])=>t?'':`<circle class="cdot" cx="${x}" cy="${y}" r="5"/>`).join('');
+  if(hits)s+=hits.map(i=>`<g data-h="${i}"><circle class="hit" cx="${f.a[i][0]}" cy="${f.a[i][1]}" r="17"/><text class="pnum" x="${f.a[i][0]}" y="${f.a[i][1]}"></text></g>`).join('');
+  return `<div class="molfig"><svg viewBox="${x0} ${y0} ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Structure drawing">${s}</svg></div>`;
+}
+const gallery=figs=>`<div class="gal">${figs.map(g=>`<figure>${molSVG(g.f)}<figcaption>${g.cap}</figcaption></figure>`).join('')}</div>`;
+
+/* structures for Ch 10 */
+const FS={
+eth:full([["C",0,0],["C",1,0],["O",2,0]],[[0,1],[1,2]]),
+amine:full([["C",0,0],["C",1,0],["N",2,0]],[[0,1],[1,2]]),
+ald:full([["C",0,0],["C",1,0],["O",1,-1]],[[0,1],[1,2,2]]),
+ket:full([["C",0,0],["C",1,0],["C",2,0],["O",1,-1]],[[0,1],[1,2],[1,3,2]]),
+acid:full([["C",0,0],["C",1,0],["O",1,-1],["O",2,0]],[[0,1],[1,2,2],[1,3]]),
+ester:full([["C",0,0],["C",1,0],["O",1,-1],["O",2,0],["C",3,0]],[[0,1],[1,2,2],[1,3],[3,4]]),
+amide:full([["C",0,0],["C",1,0],["O",1,-1],["N",2,0]],[[0,1],[1,2,2],[1,3]])};
+const FC={
+a1:cond([["CH₃",0,0],["CH₂",70,0,1],["OH",140,0]],[[0,1],[1,2]]),
+a2:cond([["CH₃",0,0],["CH",70,0,1],["CH₃",140,0],["OH",70,-55]],[[0,1],[1,2],[1,3]]),
+a3:cond([["CH₃",0,0],["C",70,0,1],["CH₃",140,0],["OH",70,-55],["CH₃",70,55]],[[0,1],[1,2],[1,3],[1,4]]),
+n1:cond([["CH₃",0,0],["NH₂",70,0,1]],[[0,1]]),
+n2:cond([["CH₃",0,0],["NH",70,0,1],["CH₃",140,0]],[[0,1],[1,2]]),
+n3:cond([["CH₃",0,0],["N",70,0,1],["CH₃",140,0],["CH₃",70,55]],[[0,1],[1,2],[1,3]])};
+
+/* Ch 11 figures */
+const fullChain=n=>{const f=full(Array.from({length:n},(_,i)=>["C",i,0]),Array.from({length:n-1},(_,i)=>[i,i+1]));f.a.forEach((p,i)=>{if(i<n)p[3]=true});return f};
+const dotted=f=>({...f,dots:true});
+const named=[["CH₄"],["eth","ethane"],["prop","propane"],["but","butane"],["pent","pentane"],["hex","hexane"],["hept","heptane"],["oct","octane"],["non","nonane"],["dec","decane"]];
+const prefixFigs=named.map((p,i)=>({f:i===0?{a:[[0,0,"CH₄"]],b:[]}:zig(i+1,30,0),cap:`${i+1} carbon${i?"s":""}<br><span class="pf">${i===0?"meth":p[0]}-</span> ${i===0?"methane":p[1]}`}));
+const iso={
+hex:zig(6),
+m2pent:(()=>{const z=zig(5);z.a.push([90,25]);z.b.push([1,5]);return z})(),
+m3pent:(()=>{const z=zig(5);z.a.push([140,165]);z.b.push([2,5]);return z})(),
+dm22but:{a:[[40,95],[100,95],[160,95],[210,65],[100,40],[100,150]],b:[[0,1],[1,2],[2,3],[1,4],[1,5]]},
+dm23but:(()=>{const z=zig(4);z.a.push([90,25],[140,165]);z.b.push([1,4],[2,5]);return z})(),
+butane:zig(4),
+isobutane:(()=>{const z=zig(3);z.a.push([90,25]);z.b.push([1,3]);return z})(),
+pentBent:{a:[[40,110],[90,80],[140,110],[140,165],[190,195]],b:[[0,1],[1,2],[2,3],[3,4]]}};
+
+/* lessons */
+const L=[
+{id:"10",title:"Ch 10 Organic basics",steps:[
+{t:"read",h:"What makes a compound organic?",body:"<p>Organic chemistry is the study of carbon compounds. Besides carbon, they mostly contain hydrogen, oxygen, and nitrogen, with some sulfur, phosphorus, and halogens.</p><p>Organic compounds are held together mainly by covalent bonds, so their molecules attract each other weakly. Inorganic compounds are often ionic. That one difference explains most of the property differences you will sort next.</p>"},
+{t:"sort",q:"Is each property more typical of organic or inorganic compounds?",bins:["Organic","Inorganic"],items:[["Mostly covalent bonds",0],["Often ionic bonds",1],["Low melting points",0],["High melting points",1],["Often flammable",0],["Often dissolve in water",1]],e:"Covalent molecules have weak attractions between them, so organic compounds melt low, often burn, and many do not dissolve in water."},
+{t:"read",h:"Bonding patterns and shape",body:"<p>In neutral organic molecules each atom has a usual number of bonds and lone pairs:</p><ol><li>Carbon: 4 bonds, 0 lone pairs</li><li>Nitrogen: 3 bonds, 1 lone pair</li><li>Oxygen: 2 bonds, 2 lone pairs</li><li>Hydrogen: 1 bond; halogens: 1 bond, 3 lone pairs</li></ol><p>VSEPR: count regions of electron density (bonds and lone pairs; a double or triple bond counts as one region). 4 regions give 109.5°, 3 give 120°, 2 give 180°.</p>"},
+{t:"mcq",q:"What is the H–C–H bond angle in formaldehyde, H₂C=O?",o:["109.5°","120°","180°","90°"],a:1,e:"The carbon has 3 regions: two C–H bonds and one C=O double bond. 3 regions give 120°."},
+{t:"mcq",q:"What is the approximate C–N–H angle in methylamine, CH₃NH₂?",o:["109.5°","120°","180°","90°"],a:0,e:"Nitrogen has 3 bonds plus 1 lone pair, which is 4 regions, so the angle is about 109.5°."},
+{t:"read",h:"Functional groups",figs:[{f:FS.eth,cap:"Alcohol<br>ethanol"},{f:FS.amine,cap:"Amine<br>ethylamine"},{f:FS.ald,cap:"Aldehyde<br>acetaldehyde"},{f:FS.ket,cap:"Ketone<br>acetone"},{f:FS.acid,cap:"Carboxylic acid<br>acetic acid"},{f:FS.ester,cap:"Ester<br>methyl acetate"},{f:FS.amide,cap:"Amide<br>acetamide"}],body:"<p>A functional group is the part of a molecule that gives it predictable properties and reactions. Compare the seven structures above, then read the summary:</p><ol><li>Alcohol: –OH on a tetrahedral carbon</li><li>Amine: N bonded to carbon (–NH₂, –NHR, –NR₂)</li><li>Aldehyde: C=O with at least one H on the carbonyl carbon (–CHO)</li><li>Ketone: C=O between two carbons</li><li>Carboxylic acid: –COOH</li><li>Ester: –COOR, the acid H replaced by a carbon group</li><li>Amide: –CONH₂, the acid –OH replaced by N</li></ol>"},
+{t:"sort",q:"Identify the functional group in each compound.",bins:["Alcohol","Amine","Aldehyde","Ketone","Carboxylic acid","Ester","Amide"],items:[[{f:FS.eth},0],[{f:FS.amine},1],[{f:FS.ald},2],[{f:FS.ket},3],[{f:FS.acid},4],[{f:FS.ester},5],[{f:FS.amide},6]],e:"Look at what is attached to the C=O: H means aldehyde, two carbons means ketone, OH means acid, OR means ester, N means amide."},
+{t:"read",h:"Classifying alcohols and amines",figs:[{f:FC.a1,cap:"1° alcohol<br>pink C has 1 carbon neighbor"},{f:FC.a2,cap:"2° alcohol<br>pink C has 2 carbon neighbors"},{f:FC.a3,cap:"3° alcohol<br>pink C has 3 carbon neighbors"},{f:FC.n1,cap:"1° amine<br>N has 1 carbon"},{f:FC.n2,cap:"2° amine<br>N has 2 carbons"},{f:FC.n3,cap:"3° amine<br>N has 3 carbons"}],body:"<p>Alcohols: find the carbon that holds the –OH, then count the carbons bonded to that carbon. One = 1°, two = 2°, three = 3°.</p><p>Amines: count the carbons bonded directly to the nitrogen. RNH₂ = 1°, R₂NH = 2°, R₃N = 3°.</p><p>Notice the two rules count different things. That is the most common mistake.</p>"},
+{t:"sort",q:"Classify each alcohol.",bins:["1°","2°","3°"],items:[["CH₃CH₂OH",0],["CH₃CH₂CH₂OH",0],["(CH₃)₂CHOH",1],["CH₃CH(OH)CH₂CH₃",1],["(CH₃)₃COH",2]],e:"In (CH₃)₃COH the carbon holding –OH is bonded to three methyl carbons, so it is 3°."},
+{t:"sort",q:"Classify each amine.",bins:["1°","2°","3°"],items:[["CH₃NH₂",0],["(CH₃)₂CHNH₂",0],["(CH₃)₂NH",1],["CH₃CH₂NHCH₃",1],["(CH₃)₃N",2]],e:"(CH₃)₂CHNH₂ looks branched, but only one carbon is bonded to N, so it is a 1° amine."},
+{t:"type",q:"How many different alcohols have the molecular formula C₃H₈O?",ans:["2","two"],e:"Two: 1-propanol, CH₃CH₂CH₂OH, and 2-propanol, CH₃CH(OH)CH₃."}]},
+
+{id:"11",title:"Ch 11 Alkanes",steps:[
+{t:"read",h:"Alkanes and line-angle drawings",two:true,pre:"<p>Alkanes are hydrocarbons with only C–C single bonds, general formula CₙH₂ₙ₊₂. Compare each structural formula with its line-angle drawing. Every pink C on the left is one pink corner or line end on the right.</p>",figs:[{f:fullChain(3),cap:"Propane, structural formula"},{f:dotted(zig(3)),cap:"Propane, line-angle drawing"},{f:fullChain(5),cap:"Pentane, structural formula"},{f:dotted(zig(5)),cap:"Pentane, line-angle drawing"}],body:"<p>To translate: each line is a C–C bond, and each corner and line end is a carbon. The hydrogens are left out of the line-angle drawing; each carbon has enough H to make four bonds (end carbons are CH₃, middle carbons are CH₂).</p>"},
+{t:"type",q:"How many carbons are in this line-angle drawing?",fig:F.pentane,ans:["5","five"],e:"Count the two ends plus the three corners: 5 carbons, pentane."},
+{t:"read",h:"Number of carbons and prefixes",figs:prefixFigs,body:"<p>The prefix tells you how many carbons are in the parent chain, and -ane says it is an alkane. Count the corners and ends in each drawing to check the number. Memorize all ten; every naming problem depends on them.</p>"},
+{t:"order",q:"Put these prefixes in order from fewest to most carbons.",items:["prop","but","pent","hex","hept"],lo:"Fewest carbons",hi:"Most carbons",e:"prop 3, but 4, pent 5, hex 6, hept 7. The full list: meth, eth, prop, but, pent, hex, hept, oct, non, dec."},
+{t:"read",h:"Constitutional isomers",figs:[{f:iso.hex,cap:"hexane"},{f:iso.m2pent,cap:"2-methylpentane"},{f:iso.m3pent,cap:"3-methylpentane"},{f:iso.dm22but,cap:"2,2-dimethylbutane"},{f:iso.dm23but,cap:"2,3-dimethylbutane"}],body:"<p>Above are the five constitutional isomers of C₆H₁₄. Each has 6 carbons and 14 hydrogens, but the carbons are connected differently. Constitutional isomers are different compounds with different properties.</p><p>The test: could you trace the same chain of connections in both drawings? If yes, it is the same compound drawn differently. Bending or rotating a drawing never makes a new compound.</p>"},
+{t:"mcq",q:"These two line-angle drawings are",figs:[{f:iso.butane,cap:"A"},{f:iso.isobutane,cap:"B"}],o:["The same compound","Constitutional isomers","Not related","Both cycloalkanes"],a:1,e:"Both are C₄H₁₀ (count 4 carbons each), but A has 4 carbons in a row while B has a 3-carbon chain with a branch."},
+{t:"mcq",q:"These two line-angle drawings are",figs:[{f:iso.pentane||zig(5),cap:"A"},{f:iso.pentBent,cap:"B"}],o:["The same compound","Constitutional isomers"],a:0,e:"Follow the chain in B: 5 carbons in a row with no branch. It is pentane bent on the page, the same compound as A."},
+{t:"read",h:"Naming branched alkanes",body:"<ol><li>Find the longest continuous carbon chain. It is the parent, and it may bend.</li><li>Number the chain from the end nearer the first substituent.</li><li>Name each substituent as an alkyl group (methyl, ethyl, propyl, isopropyl...) with its number.</li><li>Use di-, tri-, tetra- for repeated groups, and give every one a number.</li><li>List different substituents alphabetically, ignoring di-, tri-, sec-, tert-.</li></ol><p>Next you will number chains yourself by clicking carbons.</p>"},
+{t:"chain",q:"Number the parent chain: click the carbons in order, starting with C1.",fig:F.m3hex,hits:[0,1,2,3,4,5,6],order:[0,1,2,3,4,5],e:"The longest chain has 6 carbons. Starting at the left end puts the methyl at C3, not C4. Name: 3-methylhexane.",hint:"The parent chain is the longest one, and C1 is the end nearer the branch."},
+{t:"chain",q:"The longest chain does not always run straight. Number this parent chain from C1.",fig:F.trap,hits:[0,1,2,3,4,5,6],order:[6,5,3,2,1,0],e:"Going up through the bend gives 6 carbons, longer than the 5 drawn straight across. Numbering from the top puts the methyl at C3: 3-methylhexane.",hint:"Count the path that turns upward. Is it longer than the straight one?"},
+{t:"build",q:"Build the IUPAC name for this alkane.",fig:F.dm23,slots:[["2,3","2,4","3,4","2,2"],["methyl","dimethyl","ethyl","diethyl"],["butane","pentane","hexane"]],ans:[0,1,1],fmt:p=>`${p[0]}-${p[1]}${p[2]}`,e:"The parent has 5 carbons. Two methyls, numbered from the left, sit at C2 and C3: 2,3-dimethylpentane."},
+{t:"mcq",q:"A compound has one ethyl group and two methyl groups. Which is written first?",o:["Dimethyl, because d comes before e","Ethyl, because di- is ignored and e comes before m","Methyl, because it is smaller"],a:1,e:"Alphabetize ethyl vs methyl, ignoring di-. Example: 3-ethyl-2,2-dimethylpentane."},
+{t:"read",h:"Cycloalkanes and cis-trans isomers",body:"<p>Name a cycloalkane by adding cyclo- to the alkane with the same number of ring carbons: cyclopentane, cyclohexane. One substituent needs no number; with two or more, number to get the lowest set.</p><p>Because a ring cannot rotate, two substituents can sit on the same side (cis) or on opposite sides (trans). In wedge drawings, a solid wedge points toward you and a dashed wedge points away.</p>"},
+{t:"mcq",q:"In trans-1,2-dimethylcyclohexane, one methyl is on a solid wedge. The other is on",o:["A solid wedge","A dashed wedge","The same carbon","Either kind of wedge"],a:1,e:"Trans means opposite sides of the ring, so one up (solid) and one down (dashed)."},
+{t:"read",h:"Physical properties and combustion",body:"<p>C–H bonds are nearly nonpolar (ΔEN = 0.4), so alkanes have only London dispersion forces.</p><ol><li>Boiling points rise as molecules get bigger.</li><li>Branching lowers the boiling point because compact molecules touch less.</li><li>Alkanes do not dissolve in water and are less dense than water.</li></ol><p>Alkanes burn in oxygen to give CO₂ and H₂O, releasing energy. That is why they are fuels.</p>"},
+{t:"order",q:"Arrange these by boiling point, lowest to highest. (All but hexane are C₅H₁₂.)",items:["2,2-dimethylpropane","2-methylbutane","pentane","hexane"],lo:"Lowest boiling point",hi:"Highest boiling point",e:"Among the C₅H₁₂ isomers, more branching means a lower boiling point. Hexane is larger, so it boils highest."},
+{t:"mcq",q:"Balance the combustion: CH₄ + __ O₂ → CO₂ + 2 H₂O",o:["1","2","3","4"],a:1,e:"The right side has 4 oxygen atoms (2 in CO₂, 2 in water), so you need 2 O₂."}]},
+
+{id:"12",title:"Ch 12 Alkenes, alkynes, aromatics",steps:[
+{t:"read",h:"Double and triple bonds",body:"<p>Alkenes contain a C=C double bond; the simplest is ethylene, CH₂=CH₂. Alkynes contain a C≡C triple bond; the simplest is acetylene, HC≡CH.</p><p>Like alkanes, they are nonpolar, held together only by London dispersion forces, and insoluble in water.</p>"},
+{t:"sort",q:"Alkane, alkene, or alkyne?",bins:["Alkane","Alkene","Alkyne"],items:[["CH₃CH₃",0],["CH₂=CH₂",1],["HC≡CH",2],["CH₃CH=CHCH₃",1],["CH₃C≡CCH₃",2],["CH₃CH₂CH₃",0]],e:"Single bonds only means alkane; = means alkene; ≡ means alkyne."},
+{t:"read",h:"Cis-trans isomers of alkenes",body:"<p>Atoms cannot rotate around a C=C double bond. If each carbon of the double bond has two different groups attached, two arrangements exist: cis (the matching groups on the same side) and trans (on opposite sides).</p><p>If either carbon has two identical groups, such as two H atoms, there is no cis-trans isomerism.</p>"},
+{t:"sort",q:"Can this alkene exist as cis and trans isomers?",bins:["Yes","No"],items:[["CH₃CH=CHCH₃",0],["CH₂=CHCH₃",1],["CH₃CH₂CH=CHCH₃",0],["(CH₃)₂C=CHCH₃",1],["CH₂=CH₂",1]],e:"Check each C=C carbon. CH₂= has two H, and (CH₃)₂C= has two CH₃, so those cannot show cis-trans isomerism."},
+{t:"read",h:"Naming alkenes and alkynes",body:"<ol><li>The parent is the longest chain that contains the multiple bond.</li><li>Number from the end that gives the multiple bond the lower number.</li><li>Give the number of the first carbon of the multiple bond.</li><li>Use -ene for a double bond and -yne for a triple bond.</li></ol><p>For a cycloalkene, the double bond carbons are C1 and C2, so no number is written for it. Common names still used: ethylene, propylene, acetylene. Two double bonds make a diene, three a triene, many a polyene.</p>"},
+{t:"build",q:"Build the name of CH₃CH=CHCH₂CH₃ (ignore cis or trans).",slots:[["1","2","3"],["pentane","pentene","pentyne"]],ans:[1,1],fmt:p=>`${p[0]}-${p[1]}`,e:"Numbering from the left, the double bond starts at C2: 2-pentene."},
+{t:"build",q:"Build the name of CH₃C≡CCH₃.",slots:[["1","2"],["butane","butene","butyne"]],ans:[1,2],fmt:p=>`${p[0]}-${p[1]}`,e:"A triple bond starting at C2 of a 4-carbon chain: 2-butyne."},
+{t:"mcq",q:"In 3-methylcyclohexene, where is the double bond?",o:["Between C1 and C2","Between C2 and C3","Between C3 and C4","It is not in the ring"],a:0,e:"In a cycloalkene the double bond carbons are always C1 and C2."},
+{t:"read",h:"Aromatic compounds",body:"<p>Aromatic compounds (arenes) contain one or more benzene rings, C₆H₆. Ar– stands for any aromatic group, and C₆H₅– is the phenyl group (Ph–).</p><p>Some monosubstituted benzenes keep common names: toluene (–CH₃), phenol (–OH), aniline (–NH₂), benzoic acid (–COOH), anisole (–OCH₃), styrene (–CH=CH₂).</p><p>With two substituents: ortho (o) = 1,2, meta (m) = 1,3, para (p) = 1,4.</p>"},
+{t:"sort",q:"Match each compound to its common name.",bins:["Toluene","Phenol","Aniline","Benzoic acid"],items:[["C₆H₅CH₃",0],["C₆H₅OH",1],["C₆H₅NH₂",2],["C₆H₅COOH",3]],e:"These four names come up constantly. A useful link: aniline has the amine, phenol has the alcohol-like –OH."},
+{t:"ring",q:"The methyl group is at C1. Click a position that is meta to it.",fig:F.ring,target:[2,4],e:"Meta is 1,3: two carbons away in either direction."},
+{t:"ring",q:"Now click the position that is para to the methyl group.",fig:F.ring,target:[3],e:"Para is 1,4: directly across the ring."},
+{t:"mcq",q:"Another name for 1,2-dichlorobenzene is",o:["o-dichlorobenzene","m-dichlorobenzene","p-dichlorobenzene"],a:0,e:"1,2 is ortho."}]},
+
+{id:"P",title:"Ch 13 to 18 Properties",steps:[
+{t:"read",h:"Polarity and hydrogen bonding",body:"<p>Once O or N enters a molecule, the bonds to it become polar, and properties change a lot.</p><p>Hydrogen bonding between molecules needs an H bonded to O or N (an O–H or N–H) plus a lone pair on O or N of a neighbor. Hydrogen bonds are the strongest attractions between these molecules, so they raise boiling points and water solubility.</p><p>A C=O group is polar (dipole-dipole attractions) but has no H on oxygen, so aldehydes and ketones cannot hydrogen bond with each other.</p>"},
+{t:"sort",q:"Can molecules of this compound hydrogen bond with each other?",bins:["Yes","No"],items:[["CH₃CH₂OH",0],["CH₃CH₂CH₃",1],["CH₃NH₂",0],["(CH₃)₃N",1],["CH₃CHO",1],["CH₃COOH",0]],e:"Only compounds with O–H or N–H qualify. (CH₃)₃N and CH₃CHO have polar atoms but no H on them."},
+{t:"mcq",q:"Why is an N–H···N hydrogen bond weaker than an O–H···O hydrogen bond?",o:["Nitrogen has more lone pairs","N–H is less polar: ΔEN 0.9 vs 1.4","Amines are ionic","Nitrogen is heavier"],a:1,e:"N (3.0) is less electronegative than O (3.5), so the N–H bond is less polar."},
+{t:"order",q:"These have similar molecular weights (58 to 60). Order them by boiling point, lowest to highest.",items:["butane","propanal","1-propanol","acetic acid"],lo:"Lowest boiling point",hi:"Highest boiling point",e:"Dispersion only (butane) < dipole-dipole (propanal) < hydrogen bonding (1-propanol) < hydrogen-bonded dimers (acetic acid)."},
+{t:"read",h:"Water solubility",body:"<p>Small molecules that can hydrogen bond with water dissolve in it. Aldehydes and ketones can accept hydrogen bonds from water through the C=O oxygen, so small ones dissolve too.</p><p>As the hydrocarbon part grows, solubility drops. For similar molecular weights, carboxylic acids are the most water soluble, then alcohols, then aldehydes and ketones, with alkanes insoluble.</p>"},
+{t:"mcq",q:"Which is more soluble in water?",o:["1-Butanol, CH₃(CH₂)₃OH","1-Octanol, CH₃(CH₂)₇OH"],a:0,e:"Both have one –OH, but octanol's long nonpolar chain outweighs it."},
+{t:"sort",q:"Esters and amides form from a carboxylic acid by loss of H₂O. Which does each pair give?",bins:["Ester","Amide"],items:[["CH₃COOH + CH₃OH",0],["CH₃COOH + CH₃NH₂",1],["CH₃COOH + NH₃",1],["HCOOH + CH₃CH₂OH",0]],e:"Acid + alcohol gives an ester. Acid + ammonia or an amine gives an amide."}]},
+
+{id:"R",title:"Ch 13 to 18 Reactions",steps:[
+{t:"read",h:"Acids and bases among functional groups",body:"<p>Alcohols are about as acidic as water, so their solutions are neutral. Phenols are weak acids and react with strong bases like NaOH.</p><p>Carboxylic acids are stronger acids still, and react with NaOH, KOH, ammonia, and amines to form water-soluble salts.</p><p>Amines are weak bases: the nitrogen lone pair takes a proton from water, RNH₂ + H₂O ⇌ RNH₃⁺ + OH⁻. With strong acids they form water-soluble ammonium salts.</p>"},
+{t:"mcq",q:"Which compound reacts with NaOH?",o:["Ethanol, CH₃CH₂OH","Phenol, C₆H₅OH"],a:1,e:"Phenols are weak acids. Alcohols have about the same acidity as water and do not react."},
+{t:"mcq",q:"CH₃CH₂NH₂ + HCl →",o:["CH₃CH₂Cl + NH₃","CH₃CH₂NH₃⁺ Cl⁻","No reaction","CH₃CH₂NHCl + H₂"],a:1,e:"The amine accepts H⁺, giving an ammonium salt."},
+{t:"mcq",q:"CH₃CH₂COOH + NaOH →",o:["CH₃CH₂COO⁻ Na⁺ + H₂O","CH₃CH₂CH₂OH + NaO","CH₃CH₂COONa + H₂","No reaction"],a:0,e:"The acid gives up H⁺ to OH⁻, forming water and a carboxylate salt (sodium propanoate)."},
+{t:"read",h:"Dehydration of alcohols",body:"<p>Heat an alcohol with a strong acid catalyst (H₂SO₄ or H₃PO₄) and a molecule of water is removed from two adjacent carbons. The product is an alkene.</p><p>The –OH leaves from one carbon and an H leaves from the carbon next to it; a C=C forms between them.</p>"},
+{t:"mcq",q:"CH₃CH₂OH heated with H₂SO₄ gives",o:["CH₂=CH₂ + H₂O","CH₃CHO","CH₃COOH","CH₃CH₃"],a:0,e:"Losing H₂O from the two carbons of ethanol gives ethylene."},
+{t:"read",h:"Oxidation and reduction of aldehydes and ketones",body:"<p>Oxidation: aldehydes are oxidized to carboxylic acids (for example by K₂Cr₂O₇). They oxidize so easily that air does it slowly. Ketones resist oxidation.</p><p>Reduction: with H₂ and a metal catalyst (Pt, Pd, or Ni), the C=O becomes CH–OH.</p><ol><li>Aldehyde gives a 1° alcohol.</li><li>Ketone gives a 2° alcohol.</li></ol>"},
+{t:"sort",q:"What is the product of each reaction?",bins:["Carboxylic acid","1° alcohol","2° alcohol","No reaction"],items:[["CH₃CH₂CHO + K₂Cr₂O₇",0],["CH₃CH₂CHO + H₂, Pt",1],["CH₃COCH₃ + H₂, Pt",2],["CH₃COCH₃ + K₂Cr₂O₇",3]],e:"The aldehyde H is what makes oxidation possible; ketones have none. Reduction keeps the carbon pattern, so a ketone becomes a 2° alcohol."},
+{t:"read",h:"Fischer esterification",body:"<p>A carboxylic acid and an alcohol, heated with an acid catalyst, give an ester and water.</p><p>To name the ester, the alcohol part comes first as an alkyl group, and the acid part comes second with -ic acid changed to -ate. Acetic acid + methanol gives methyl acetate.</p>"},
+{t:"build",q:"Acetic acid + ethanol, with H₂SO₄, gives which ester?",slots:[["methyl","ethyl","propyl"],["formate","acetate","propanoate"]],ans:[1,1],fmt:p=>`${p[0]} ${p[1]}`,e:"Ethanol supplies the ethyl group and acetic acid supplies acetate: ethyl acetate, CH₃COOCH₂CH₃."},
+{t:"build",q:"Work backward: which acid and alcohol make methyl propanoate, CH₃CH₂COOCH₃?",slots:[["acetic acid","propanoic acid","methanoic acid"],["methanol","ethanol","propanol"]],ans:[1,0],fmt:p=>`${p[0]} + ${p[1]}`,e:"The -ate part (propanoate) came from propanoic acid; the alkyl part (methyl) came from methanol."}]},
+
+{id:"19",title:"Ch 19 Carbohydrates",steps:[
+{t:"read",h:"What carbohydrates are",body:"<p>Carbohydrates are polyhydroxyaldehydes or polyhydroxyketones (many –OH groups plus a C=O), or substances that give these when hydrolyzed. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon.</p><p>They provide chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose). They are the most abundant organic compounds in the plant world.</p>"},
+{t:"type",q:"Glucose is C₆H₁₂O₆. Written as Cₙ(H₂O)ₘ, what is m?",ans:["6","six"],e:"C₆H₁₂O₆ = C₆(H₂O)₆."},
+{t:"read",h:"Three key hexoses",body:"<p>D-glucose, D-galactose, and D-fructose are six-carbon sugars central to our metabolism.</p><ol><li>Glucose: an aldohexose, the main blood sugar (about 65 to 110 mg/dL normally).</li><li>Galactose: an aldohexose, part of milk sugar.</li><li>Fructose: a ketohexose, found in fruit and honey.</li></ol>"},
+{t:"sort",q:"Aldose or ketose?",bins:["Aldose","Ketose"],items:[["Glucose",0],["Galactose",0],["Fructose",1]],e:"Fructose carries a ketone group; glucose and galactose carry an aldehyde group."},
+{t:"sort",q:"Is the main job of each carbohydrate energy or structure?",bins:["Energy","Structure"],items:[["Glucose",0],["Starch",0],["Glycogen",0],["Cellulose",1]],e:"Cellulose builds plant cell walls. The others are fuels or fuel storage."}]},
+
+{id:"20",title:"Ch 20 Lipids",steps:[
+{t:"read",h:"What lipids are",body:"<p>Lipids are grouped by solubility, not by one structure: they are insoluble in water but soluble in organic solvents such as diethyl ether, dichloromethane, and acetone.</p><p>They have three major roles: storing energy, forming membranes that separate watery compartments, and acting as chemical messengers.</p>"},
+{t:"mcq",q:"Which solvent would dissolve a fat?",o:["Water","Diethyl ether","Salt water","Dilute HCl"],a:1,e:"Lipids are nonpolar and dissolve in organic solvents."},
+{t:"read",h:"Fatty acids",body:"<p>Fatty acids are long-chain carboxylic acids, usually with an even number of carbons in an unbranched chain.</p><p>Saturated fatty acids (no C=C) have straight chains that pack tightly, maximizing dispersion forces, so they are solids at room temperature.</p><p>Unsaturated fatty acids have cis double bonds that put kinks in the chain, so they pack poorly and are liquids at room temperature.</p><p>Examples (all 18 carbons): stearic acid, no C=C; oleic acid, one; linoleic acid, two.</p>"},
+{t:"sort",q:"Solid or liquid at room temperature?",bins:["Solid","Liquid"],items:[["Stearic acid (saturated)",0],["Palmitic acid (saturated)",0],["Oleic acid (1 cis C=C)",1],["Linoleic acid (2 cis C=C)",1]],e:"Cis double bonds break up packing, which lowers the melting point."},
+{t:"mcq",q:"Why does adding cis double bonds lower a fatty acid's melting point?",o:["They make the molecule ionic","Kinks keep chains from packing closely, so dispersion forces are weaker","They add hydrogen bonds","They make the molecule heavier"],a:1,e:"Less contact between chains means weaker attractions to overcome."}]},
+
+{id:"21",title:"Ch 21 Proteins",steps:[
+{t:"read",h:"What proteins do",body:"<ol><li>Structure: collagen, keratin</li><li>Catalysis: enzymes</li><li>Movement: actin, myosin</li><li>Transport: hemoglobin</li><li>Hormones: insulin</li><li>Protection: fibrinogen (clotting), antibodies</li><li>Storage: casein (milk), ovalbumin (egg)</li></ol>"},
+{t:"sort",q:"Match each protein to its main function.",bins:["Structure","Catalysis","Transport","Protection","Storage"],items:[["Collagen",0],["Keratin",0],["Enzymes",1],["Hemoglobin",2],["Antibodies",3],["Fibrinogen",3],["Casein",4],["Ovalbumin",4]],e:"Fibrinogen protects by forming blood clots; antibodies protect by fighting disease."},
+{t:"read",h:"Amino acids and zwitterions",body:"<p>An amino acid has an amino group and a carboxyl group on the same carbon, plus a side chain (R).</p><p>Near pH 7 the –COOH gives its H⁺ to the –NH₂, so the molecule carries –NH₃⁺ and –COO⁻ at the same time. This internal salt is called a zwitterion.</p><p>Side chains fall into four classes at pH 7: nonpolar, polar, acidic (Asp, Glu), and basic (Lys, Arg, His).</p>"},
+{t:"mcq",q:"In a zwitterion, the amino and carboxyl groups are",o:["–NH₂ and –COOH","–NH₃⁺ and –COO⁻","–NH₂ and –COO⁻","–NH₃⁺ and –COOH"],a:1,e:"Both groups are charged, but the charges cancel."},
+{t:"sort",q:"Classify each side chain at pH 7.",bins:["Nonpolar","Polar","Acidic","Basic"],items:[["Alanine",0],["Valine",0],["Phenylalanine",0],["Serine",1],["Threonine",1],["Aspartic acid",2],["Glutamic acid",2],["Lysine",3],["Arginine",3]],e:"Names ending in 'acid' are the acidic ones. Lysine, arginine, and histidine have extra nitrogen and are basic."},
+{t:"read",h:"Peptide bonds",body:"<p>A peptide bond is an amide bond between the carboxyl group of one amino acid and the amino group of the next. Each bond forms with loss of one H₂O.</p><p>Two amino acids make a dipeptide, three a tripeptide, many a polypeptide. Chains are written from the N-terminus (free –NH₃⁺) to the C-terminus (free –COO⁻). Long polypeptide chains fold into proteins.</p>"},
+{t:"type",q:"A peptide chain of 5 amino acids contains how many peptide bonds?",ans:["4","four"],e:"There is one bond between each neighboring pair: n amino acids, n − 1 bonds."}]},
+
+{id:"24",title:"Ch 24 Nucleic acids",steps:[
+{t:"read",h:"Nucleotides: the building blocks",body:"<p>DNA carries hereditary information. Both DNA and RNA are polymers of nucleotides, and each nucleotide has three parts: a five-carbon sugar, a phosphate group, and a nitrogen base.</p><p>Bases come in two types. Purines have two fused rings: adenine (A) and guanine (G). Pyrimidines have one ring: cytosine (C), thymine (T), and uracil (U).</p>"},
+{t:"sort",q:"Purine or pyrimidine?",bins:["Purine","Pyrimidine"],items:[["Adenine (A)",0],["Guanine (G)",0],["Cytosine (C)",1],["Thymine (T)",1],["Uracil (U)",1]],e:"A memory aid: Pure As Gold for the purines."},
+{t:"read",h:"Structure of DNA",body:"<p>Primary structure: the sequence of bases along a backbone of alternating sugar and phosphate.</p><p>Secondary structure: the double helix proposed by Watson and Crick in 1953. Two strands wind around each other, held together by hydrogen bonds between bases.</p><p>A always pairs with T using two hydrogen bonds. G always pairs with C using three.</p>"},
+{t:"dna",q:"Pick the base that pairs with each base on this strand.",strand:"ATGCCTA",e:"A↔T and G↔C. The complementary strand is TACGGAT."},
+{t:"mcq",q:"Which base pair is held by three hydrogen bonds?",o:["A–T","G–C","A–U","Both equally"],a:1,e:"G–C has three; A–T has two."},
+{t:"sort",q:"Found in DNA, RNA, or both?",bins:["DNA","RNA","Both"],items:[["Deoxyribose",0],["Ribose",1],["Thymine",0],["Uracil",1],["Adenine",2],["Phosphate",2],["Double stranded",0],["Single stranded",1]],e:"DNA: deoxyribose, T, double stranded. RNA: ribose, U, single stranded. Both use A, G, C and phosphate."}]}
+];
+
+let prog=st.get("c111prog",{});
+let cur=st.get("c111cur",{l:0,s:0});if(!L[cur.l]||!L[cur.l].steps[cur.s])cur={l:0,s:0};
+const isDone=(l,s)=>(prog[L[l].id]||[]).includes(s);
+function markDone(){const k=L[cur.l].id;prog[k]=prog[k]||[];if(!prog[k].includes(cur.s)){prog[k].push(cur.s);st.set("c111prog",prog)}drawNav();drawDots();$("lnext").disabled=false}
+
+function drawNav(){
+  $("lnav").innerHTML=L.map((les,i)=>{const d=(prog[les.id]||[]).length,n=les.steps.length;return `<button data-l="${i}" aria-current="${i===cur.l}">${esc(les.title)}<span class="stat" style="display:block;font-size:12px">${d} of ${n} steps</span><span class="m"><i style="width:${d/n*100}%"></i></span></button>`}).join('');
+  $("lsel").innerHTML=L.map((les,i)=>`<option value="${i}" ${i===cur.l?"selected":""}>${esc(les.title)} (${(prog[les.id]||[]).length}/${les.steps.length})</option>`).join('');
+}
+function drawDots(){
+  $("ldots").innerHTML=L[cur.l].steps.map((s,i)=>`<button class="dot ${isDone(cur.l,i)?"done":""}" data-s="${i}" aria-current="${i===cur.s}" aria-label="Step ${i+1}">${i+1}</button>`).join('');
+}
+function go(l,s){cur={l,s};st.set("c111cur",cur);render()}
+$("lnav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.l,0)});
+$("lsel").onchange=e=>go(+e.target.value,0);
+$("ldots").addEventListener("click",e=>{const b=e.target.closest(".dot");if(b)go(cur.l,+b.dataset.s)});
+$("lback").onclick=()=>{if(cur.s>0)go(cur.l,cur.s-1);else if(cur.l>0)go(cur.l-1,L[cur.l-1].steps.length-1)};
+$("lnext").onclick=()=>{const n=L[cur.l].steps.length;if(cur.s<n-1)go(cur.l,cur.s+1);else if(cur.l<L.length-1)go(cur.l+1,0)};
+
+function fb(box,good,text){const f=box.querySelector(".fbk");f.className="fbk "+(good?"good":"bad");f.innerHTML="<strong></strong> <span></span>";f.querySelector("strong").textContent=good?"Correct.":"Not quite.";f.querySelector("span").textContent=text}
+function showBtn(box,fn){const a=box.querySelector(".acts");if(a.querySelector(".show"))return;const b=document.createElement("button");b.className="btn show";b.textContent="Show answer";b.onclick=fn;a.appendChild(b)}
+
+const R={
+read(s,b,ok){b.innerHTML=`<div class="rd"><p class="kind">Learn</p><h3></h3>${s.fig?molSVG(s.fig):""}${s.pre||""}${s.figs?`<div class="gal ${s.two?"two":""}">${s.figs.map(g=>`<figure>${molSVG(g.f)}<figcaption>${g.cap}</figcaption></figure>`).join("")}</div>`:""}${s.body}</div>`;b.querySelector("h3").textContent=s.h;ok()},
+mcq(s,b,ok){
+  b.innerHTML=`<p class="kind">Check yourself</p><p class="ask"></p>${s.fig?molSVG(s.fig):""}${s.figs?gallery(s.figs):""}<div class="opts"></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;let locked=false;
+  shuffle(s.o.map((t,i)=>i)).forEach(i=>{const x=document.createElement("button");x.className="opt";x.textContent=s.o[i];x.onclick=()=>{if(locked)return;
+    if(i===s.a){x.classList.add("right");locked=true;b.querySelectorAll(".opt").forEach(o=>o.disabled=true);fb(b,true,s.e);ok()}
+    else{x.classList.add("wrong");x.disabled=true;fb(b,false,"Try another answer.")}};b.querySelector(".opts").appendChild(x)});
+},
+sort(s,b,ok){
+  const items=shuffle(s.items),pick=items.map(()=>-1);
+  b.innerHTML=`<p class="kind">Sort it</p><p class="ask"></p><div class="rows"></div><div class="acts"><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;
+  b.querySelector(".rows").innerHTML=items.map((it,r)=>`<div class="srow${it[0].f?" sfig":""}" data-r="${r}"><span class="it">${it[0].f?molSVG(it[0].f):esc(it[0])}</span><div class="bins">${s.bins.map((bn,k)=>`<button class="bin" data-k="${k}" aria-pressed="false">${esc(bn)}</button>`).join('')}</div></div>`).join('');
+  b.querySelector(".rows").addEventListener("click",e=>{const x=e.target.closest(".bin");if(!x)return;const row=x.closest(".srow"),r=+row.dataset.r;pick[r]=+x.dataset.k;row.classList.remove("right","wrong");row.querySelectorAll(".bin").forEach(y=>y.setAttribute("aria-pressed",y===x))});
+  const mark=()=>{let n=0;b.querySelectorAll(".srow").forEach((row,r)=>{const g=pick[r]===items[r][1];n+=g;row.classList.toggle("right",g);row.classList.toggle("wrong",!g)});return n};
+  b.querySelector(".chk").onclick=()=>{if(pick.includes(-1)){fb(b,false,"Place every item first.");return}const n=mark();
+    if(n===items.length){fb(b,true,s.e);ok()}else{fb(b,false,`${n} of ${items.length} are right. Change the ones marked in red.`);showBtn(b,()=>{items.forEach((it,r)=>{pick[r]=it[1];b.querySelectorAll(".srow")[r].querySelectorAll(".bin").forEach((y,k)=>y.setAttribute("aria-pressed",k===it[1]))});mark();fb(b,true,s.e);ok()})}};
+},
+order(s,b,ok){
+  let arr=shuffle(s.items);while(arr.join()===s.items.join())arr=shuffle(s.items);
+  b.innerHTML=`<p class="kind">Put in order</p><p class="ask"></p><p class="olab"></p><div class="rows"></div><p class="olab"></p><div class="acts"><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;const labs=b.querySelectorAll(".olab");labs[0].textContent="Top: "+s.lo;labs[1].textContent="Bottom: "+s.hi;
+  const draw=(check)=>{b.querySelector(".rows").innerHTML=arr.map((t,i)=>`<div class="orow ${check&&t===s.items[i]?"right":""}"><span class="it">${esc(t)}</span><button class="mini" data-u="${i}" aria-label="Move up" ${i===0?"disabled":""}>▲</button><button class="mini" data-d="${i}" aria-label="Move down" ${i===arr.length-1?"disabled":""}>▼</button></div>`).join('')};
+  draw(false);
+  b.querySelector(".rows").addEventListener("click",e=>{const x=e.target.closest(".mini");if(!x)return;let i,j;if(x.dataset.u!==undefined){i=+x.dataset.u;j=i-1}else{i=+x.dataset.d;j=i+1}[arr[i],arr[j]]=[arr[j],arr[i]];draw(false)});
+  b.querySelector(".chk").onclick=()=>{draw(true);if(arr.join()===s.items.join()){fb(b,true,s.e);ok()}else{fb(b,false,"Rows in green are in the right spot. Keep adjusting.");showBtn(b,()=>{arr=s.items.slice();draw(true);fb(b,true,s.e);ok()})}};
+},
+type(s,b,ok){
+  b.innerHTML=`<p class="kind">Your answer</p><p class="ask"></p>${s.fig?molSVG(s.fig):""}<div class="row"><input class="tin" aria-label="Answer"><button class="btn pri chk">Check</button></div><div class="acts"></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;const inp=b.querySelector(".tin");
+  const check=()=>{const v=inp.value.trim().toLowerCase().replace(/\s+/g,"");if(!v)return;if(s.ans.includes(v)){fb(b,true,s.e);ok()}else{fb(b,false,"Try again.");showBtn(b,()=>{inp.value=s.ans[0];fb(b,true,s.e);ok()})}};
+  b.querySelector(".chk").onclick=check;inp.onkeydown=e=>{if(e.key==="Enter")check()};
+},
+build(s,b,ok){
+  b.innerHTML=`<p class="kind">Build the name</p><p class="ask"></p>${s.fig?molSVG(s.fig):""}<div class="bld">${s.slots.map((o,i)=>`<select data-i="${i}" aria-label="Part ${i+1}"><option value="-1">choose</option>${o.map((t,k)=>`<option value="${k}">${esc(t)}</option>`).join('')}</select>`).join('')}</div><p class="preview"></p><div class="acts"><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;const sels=[...b.querySelectorAll(".bld select")];
+  const cur=()=>sels.map(x=>+x.value);
+  const prev=()=>{const c=cur();b.querySelector(".preview").textContent=c.includes(-1)?"":s.fmt(c.map((k,i)=>s.slots[i][k]))};
+  sels.forEach(x=>x.onchange=prev);
+  b.querySelector(".chk").onclick=()=>{const c=cur();if(c.includes(-1)){fb(b,false,"Choose every part first.");return}
+    if(c.join()===s.ans.join()){fb(b,true,s.e);ok()}else{fb(b,false,"Check each part: chain length, substituent count, and numbers.");showBtn(b,()=>{sels.forEach((x,i)=>x.value=s.ans[i]);prev();fb(b,true,s.e);ok()})}};
+},
+chain(s,b,ok){
+  b.innerHTML=`<p class="kind">Try it on the drawing</p><p class="ask"></p>${molSVG(s.fig,s.hits)}<div class="acts"><button class="btn reset">Start over</button><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;let seq=[];
+  const paint=(ans)=>b.querySelectorAll("[data-h]").forEach(g=>{const i=+g.dataset.h,p=(ans||seq).indexOf(i);g.querySelector("circle").setAttribute("class","hit"+(p>=0?(ans?" ans":" pick"):""));g.querySelector("text").textContent=p>=0?p+1:""});
+  b.querySelector("svg").addEventListener("click",e=>{const g=e.target.closest("[data-h]");if(!g)return;const i=+g.dataset.h;if(seq.includes(i))return;seq.push(i);paint()});
+  b.querySelector(".reset").onclick=()=>{seq=[];paint();b.querySelector(".fbk").className="fbk";b.querySelector(".fbk").innerHTML=""};
+  b.querySelector(".chk").onclick=()=>{if(seq.join()===s.order.join()){paint(s.order);fb(b,true,s.e);ok()}
+    else{fb(b,false,(seq.length!==s.order.length?`You numbered ${seq.length} carbons. `:"")+s.hint);showBtn(b,()=>{seq=s.order.slice();paint(s.order);fb(b,true,s.e);ok()})}};
+},
+ring(s,b,ok){
+  b.innerHTML=`<p class="kind">Try it on the drawing</p><p class="ask"></p>${molSVG(s.fig,[1,2,3,4,5])}<div class="acts"></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;let done=false;
+  b.querySelector("svg").addEventListener("click",e=>{const g=e.target.closest("[data-h]");if(!g||done)return;const i=+g.dataset.h;
+    b.querySelectorAll("[data-h] circle").forEach(c=>c.setAttribute("class","hit"));
+    if(s.target.includes(i)){g.querySelector("circle").setAttribute("class","hit ans");done=true;fb(b,true,s.e);ok()}
+    else{g.querySelector("circle").setAttribute("class","hit pick");fb(b,false,"Count around the ring from the CH₃ carbon as C1.");showBtn(b,()=>{b.querySelectorAll("[data-h]").forEach(h=>{if(s.target.includes(+h.dataset.h))h.querySelector("circle").setAttribute("class","hit ans")});done=true;fb(b,true,s.e);ok()})}});
+},
+dna(s,b,ok){
+  const P={A:"T",T:"A",G:"C",C:"G"},bases=[...s.strand];
+  b.innerHTML=`<p class="kind">Pair the bases</p><p class="ask"></p><div class="dna">${bases.map((x,i)=>`<div class="col"><span class="b">${x}</span><select data-i="${i}" aria-label="Partner for base ${i+1}"><option value="">?</option>${"ATGC".split("").map(y=>`<option>${y}</option>`).join('')}</select></div>`).join('')}</div><div class="acts"><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
+  b.querySelector(".ask").textContent=s.q;const sels=[...b.querySelectorAll(".dna select")];
+  const mark=()=>{let n=0;sels.forEach((x,i)=>{const g=x.value===P[bases[i]];n+=g;x.parentNode.classList.toggle("right",g);x.parentNode.classList.toggle("wrong",!g)});return n};
+  b.querySelector(".chk").onclick=()=>{const n=mark();if(n===bases.length){fb(b,true,s.e);ok()}else{fb(b,false,`${n} of ${bases.length} pairs are right.`);showBtn(b,()=>{sels.forEach((x,i)=>x.value=P[bases[i]]);mark();fb(b,true,s.e);ok()})}};
+}};
+
+function render(){
+  const les=L[cur.l],s=les.steps[cur.s];
+  $("ltitle").textContent=les.title;$("lcount").textContent=`Step ${cur.s+1} of ${les.steps.length}`;
+  drawNav();drawDots();
+  const last=cur.s===les.steps.length-1;
+  $("lnext").textContent=last?(cur.l<L.length-1?"Next lesson":"All lessons done"):"Continue";
+  $("lnext").disabled=!isDone(cur.l,cur.s)||(last&&cur.l===L.length-1);
+  $("lback").disabled=cur.l===0&&cur.s===0;
+  const box=$("lstep");box.innerHTML="";
+  R[s.t](s,box,()=>{markDone();if(last&&cur.l===L.length-1)$("lnext").disabled=true});
+}
+render();
+}
+</script>
+</body>
+</html>
