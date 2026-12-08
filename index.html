@@ -99,6 +99,13 @@ button:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid v
 .at.hl{fill:var(--pink)}.cdot{fill:var(--pink)}
 .srow .molfig{justify-content:flex-start;margin:0}
 .orow .molfig{justify-content:flex-start;margin:0}
+.rxn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;margin:10px 0 16px}
+.rxn .molfig{margin:0}.rxn .op{font:600 20px Sora,Inter,sans-serif;color:var(--mute)}.rxn .op.hl{color:var(--pink)}
+.opt .rxn,.opt .molfig,.srow .rxn{justify-content:flex-start;margin:4px 0}
+.hb{stroke:var(--pink);stroke-width:2.4;stroke-dasharray:5 4;stroke-linecap:round}
+.soft .hit.pick,.soft .hit.ans{fill-opacity:.45}
+.cap{font-size:14px;color:var(--mute);margin-top:4px}
+.gal.one{grid-template-columns:minmax(0,1fr)}
 .srow.sfig{grid-template-columns:minmax(0,1fr)}.srow.sfig .bins{justify-content:flex-start}
 .bd{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
 .at{font:600 16px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
@@ -280,7 +287,7 @@ const CARDS=[
 ["R","Amine + strong acid","Forms a water-soluble ammonium salt: CH₃NH₂ + HCl → CH₃NH₃⁺ Cl⁻. This works even for amines insoluble in water."],
 ["R","Carboxylic acid + NaOH","Forms a water-soluble carboxylate salt and water: CH₃COOH + NaOH → CH₃COO⁻ Na⁺ + H₂O."],
 ["R","Fischer esterification","Carboxylic acid + alcohol, with an acid catalyst (usually H₂SO₄), gives an ester + water."],
-["R","Which acid and alcohol make ethyl acetate (CH₃COOCH₂CH₃)?","Acetic acid (CH₃COOH) and ethanol (CH₃CH₂OH)."],
+["R","Which acid and alcohol react to make the ester CH₃COOCH₂CH₃?","Acetic acid (CH₃COOH) and ethanol (CH₃CH₂OH). Split at the single-bonded O: CH₃CO– came from the acid, –OCH₂CH₃ from the alcohol."],
 ["19","Main roles of carbohydrates","Chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose). They are the most abundant organic compounds in the plant world."],
 ["19","Definition of a carbohydrate","A polyhydroxyaldehyde or polyhydroxyketone, or a substance that gives these on hydrolysis. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon."],
 ["19","Which three hexoses are most important in human metabolism?","D-glucose, D-galactose, and D-fructose."],
@@ -342,7 +349,7 @@ const QUIZ=[
 ["R","What forms when CH₃NH₂ reacts with HCl?",["CH₃Cl + NH₃","CH₃NH₃⁺ Cl⁻","CH₃NHCl + H₂","No reaction"],1,"The amine's lone pair accepts a proton, giving a water-soluble ammonium salt."],
 ["R","An aqueous solution of an amine is",["Acidic","Neutral","Basic","Always insoluble"],2,"RNH₂ + H₂O ⇌ RNH₃⁺ + OH⁻ produces hydroxide."],
 ["R","CH₃COOH + NaOH →",["CH₃COONa + H₂O","CH₃CH₂OH + NaO","CH₃COOCH₃","No reaction"],0,"Carboxylic acids react with strong bases to give water-soluble carboxylate salts."],
-["R","Which reactants form methyl propanoate (CH₃CH₂COOCH₃) by Fischer esterification?",["Propanoic acid + methanol","Methanoic acid + propanol","Propanal + methanol","Propanoic acid + methane"],0,"The acid part (propanoate) comes from propanoic acid; the alcohol part (methyl) from methanol."],
+["R","Which reactants form the ester CH₃CH₂COOCH₃ by Fischer esterification?",["Propanoic acid + methanol","Methanoic acid + propanol","Propanal + methanol","Propanoic acid + methane"],0,"Split at the single-bonded O. The C=O side has 3 carbons (propanoic acid); the O side has 1 carbon (methanol)."],
 ["R","Fischer esterification requires",["A base catalyst","An acid catalyst","Light","H₂ and Pt"],1,"A carboxylic acid and alcohol react with an acid catalyst, usually H₂SO₄."],
 ["19","Carbohydrates are best defined as",["Long-chain carboxylic acids","Polyhydroxyaldehydes or polyhydroxyketones","Polymers of amino acids","Polymers of nucleotides"],1,"That definition also includes substances that hydrolyze to them."],
 ["19","Which monosaccharide is a ketose?",["Glucose","Galactose","Fructose","Ribose"],2,"Fructose has a ketone group."],
@@ -501,34 +508,35 @@ F.ring=(()=>{const cx=150,cy=125,R=55,a=[];for(let k=0;k<6;k++){const t=(-90+60*
   return{a,b:[[0,1,2],[1,2],[2,3,2],[3,4],[4,5,2],[5,0],[0,6]],c:[cx,cy],w:300,h:205}})();
 
 /* full structural formula: heavy atoms on a grid, hydrogens added automatically */
-function full(heavy,bonds,hl){
-  const U=46,V={C:4,N:3,O:2},occ=new Set(heavy.map(([s,c,r])=>c+","+r)),a=heavy.map(([s,c,r])=>[c,r,s]),b=bonds.map(x=>x.slice());
+function full(heavy,bonds,hl,hlH,hl1){
+  const U=46,V={C:4,N:3,O:2,Cl:1,"O⁻":1,"N⁺":4},occ=new Set(heavy.map(([s,c,r])=>c+","+r)),a=heavy.map(([s,c,r],i)=>[c,r,s,(hl||[]).includes(i)]),b=bonds.map(x=>x.slice());
   heavy.forEach(([s,c,r],i)=>{let need=V[s]-bonds.filter(x=>x[0]===i||x[1]===i).reduce((t,x)=>t+(x[2]||1),0);
     let ox=0,oy=0;bonds.forEach(x=>{const j=x[0]===i?x[1]:x[1]===i?x[0]:-1;if(j>=0){ox-=heavy[j][1]-c;oy-=heavy[j][2]-r}});
     const dirs=[[1,0],[0,1],[-1,0],[0,-1]].map(d=>({d,v:d[0]*ox+d[1]*oy})).sort((p,q)=>q.v-p.v);
-    for(const {d} of dirs){if(need<=0)break;const k=(c+d[0])+","+(r+d[1]);if(occ.has(k))continue;occ.add(k);a.push([c+d[0],r+d[1],"H"]);b.push([i,a.length-1]);need--}});
-  return{a:a.map(([c,r,s],i)=>[c*U,r*U,s,(hl||[]).includes(i)]),b};
+    let first=true;for(const {d} of dirs){if(need<=0)break;const k=(c+d[0])+","+(r+d[1]);if(occ.has(k))continue;occ.add(k);a.push([c+d[0],r+d[1],"H",(hlH||[]).includes(i)||(first&&(hl1||[]).includes(i))]);first=false;b.push([i,a.length-1]);need--}});
+  return{a:a.map(([c,r,s,f])=>[c*U,r*U,s,!!f]),b};
 }
 /* condensed groups drawn with bonds */
 const cond=(a,b)=>({a:a.map(([t,x,y,h])=>[x,y,t,!!h]),b});
 const glyphW=t=>[...t].reduce((w,ch)=>w+(/[₀-₉]/.test(ch)?6.5:11),0);
 
-function molSVG(f,hits){
+function molSVG(f,hits,sc){sc=sc||1;
   const P=30,xs=f.a.map(p=>p[0]),ys=f.a.map(p=>p[1]),x0=Math.min(...xs)-P,y0=Math.min(...ys)-P,W=Math.max(...xs)-x0+P,H=Math.max(...ys)-y0+P;
   const cut=(i,dx,dy)=>{const t=f.a[i][2];if(!t)return 0;const hw=glyphW(t)/2+4,hh=12,L=Math.hypot(dx,dy);return Math.min(Math.abs(dx)>.01?hw*L/Math.abs(dx):1e9,Math.abs(dy)>.01?hh*L/Math.abs(dy):1e9)};
-  let s=f.b.map(([i,j,o])=>{let[x1,y1]=f.a[i],[x2,y2]=f.a[j];const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+  let s=f.b.map(([i,j,o,c3,c4])=>{let[x1,y1]=f.a[i],[x2,y2]=f.a[j];const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
     const c1=cut(i,dx,dy),c2=cut(j,dx,dy);x1+=ux*c1;y1+=uy*c1;x2-=ux*c2;y2-=uy*c2;
     const ln=(a,b,c,d)=>`<line class="bd" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+    if(o==="h")return `<line class="hb" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     if(o===2&&(f.a[i][2]||f.a[j][2])){const nx=-uy*3.5,ny=ux*3.5;return ln(x1+nx,y1+ny,x2+nx,y2+ny)+ln(x1-nx,y1-ny,x2-nx,y2-ny)}
     let l=ln(x1,y1,x2,y2);
-    if(o===2){let nx=-uy*8,ny=ux*8;
-      if(f.c){const mx=(x1+x2)/2,my=(y1+y2)/2;if((f.c[0]-mx)*nx+(f.c[1]-my)*ny<0){nx=-nx;ny=-ny}}
+    if(o===2){const off=Math.min(8,L*.2);let nx=-uy*off,ny=ux*off;const cc=c3!==undefined?[c3,c4]:f.c;
+      if(cc){const mx=(x1+x2)/2,my=(y1+y2)/2;if((cc[0]-mx)*nx+(cc[1]-my)*ny<0){nx=-nx;ny=-ny}}
       const sx=dx*.15,sy=dy*.15;l+=ln(x1+nx+sx,y1+ny+sy,x2+nx-sx,y2+ny-sy)}
     return l}).join('');
   s+=f.a.map(([x,y,t,h])=>t?`<text class="at${h?" hl":""}" x="${x}" y="${y}">${t}</text>`:'').join('');
   if(f.dots)s+=f.a.map(([x,y,t])=>t?'':`<circle class="cdot" cx="${x}" cy="${y}" r="5"/>`).join('');
   if(hits)s+=hits.map(i=>`<g data-h="${i}"><circle class="hit" cx="${f.a[i][0]}" cy="${f.a[i][1]}" r="17"/><text class="pnum" x="${f.a[i][0]}" y="${f.a[i][1]}"></text></g>`).join('');
-  return `<div class="molfig"><svg viewBox="${x0} ${y0} ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Structure drawing">${s}</svg></div>`;
+  return `<div class="molfig"><svg viewBox="${x0} ${y0} ${W} ${H}" width="${(W*sc).toFixed(1)}" height="${(H*sc).toFixed(1)}" role="img" aria-label="Structure drawing">${s}</svg></div>`;
 }
 const gallery=figs=>`<div class="gal">${figs.map(g=>`<figure>${molSVG(g.f)}<figcaption>${g.cap}</figcaption></figure>`).join('')}</div>`;
 
@@ -563,6 +571,107 @@ dm23but:(()=>{const z=zig(4);z.a.push([90,25],[140,165]);z.b.push([1,4],[2,5]);r
 butane:zig(4),
 isobutane:(()=>{const z=zig(3);z.a.push([90,25]);z.b.push([1,3]);return z})(),
 pentBent:{a:[[40,110],[90,80],[140,110],[140,165],[190,195]],b:[[0,1],[1,2],[2,3],[3,4]]}};
+
+const rxn=parts=>`<div class="rxn">${parts.map(p=>typeof p==="string"?`<span class="op">${esc(p)}</span>`:p.t?`<span class="op${p.hl?" hl":""}">${esc(p.t)}</span>`:molSVG(p,null,.72)).join("")}</div>`;
+const benz=lbl=>{const f=JSON.parse(JSON.stringify(F.ring));f.a[6][2]=lbl;return f};
+/* Fischer projection: rows are [left,right] or a center label; hl names: top, bot, kL, kR, kC */
+function fischer(top,rows,bot,hl){
+  hl=hl||[];const a=[[0,0,top,hl.includes("top")]],b=[];let prev=0;
+  rows.forEach((r,k)=>{const y=(k+1)*46;
+    if(typeof r==="string"){a.push([0,y,r,hl.includes(k+"C")]);b.push([prev,a.length-1]);prev=a.length-1}
+    else{a.push([0,y]);const c=a.length-1;b.push([prev,c]);a.push([-54,y,r[0],hl.includes(k+"L")]);b.push([c,a.length-1]);a.push([54,y,r[1],hl.includes(k+"R")]);b.push([c,a.length-1]);prev=c}});
+  a.push([0,(rows.length+1)*46,bot,hl.includes("bot")]);b.push([prev,a.length-1]);return{a,b};
+}
+/* fatty acid: n carbons drawn from the methyl end, cis = bond numbers (from the left) that are cis C=C */
+function fa(n,cis){
+  const L=32,a=[[0,0]],b=[];let d=-30,last=-60;
+  for(let m=0;m<n-1;m++){if(m>0){const t=cis.includes(m-1)?last:-last;d+=t;last=t}
+    const r=d*Math.PI/180;a.push([a[m][0]+L*Math.cos(r),a[m][1]+L*Math.sin(r)]);b.push([m,m+1])}
+  cis.forEach(m=>{const p=a[Math.max(m-1,0)],q=a[Math.min(m+2,n-1)];b[m]=[m,m+1,2,(p[0]+q[0])/2,(p[1]+q[1])/2]});
+  const P=a[n-1],tn=-last,ang=x=>[P[0]+L*Math.cos(x*Math.PI/180),P[1]+L*Math.sin(x*Math.PI/180)];
+  a.push([...ang(d+tn),"OH"]);b.push([n-1,n]);a.push([...ang(d-tn),"O"]);b.push([n-1,n+1,2]);return{a,b};
+}
+const aa=(R,nl,cl)=>cond([[nl||"H₃N⁺",0,0],["C",78,0],[cl||"COO⁻",156,0],["H",78,-50],[R,78,52]],[[0,1],[1,2],[1,3],[1,4]]);
+/* nucleobases drawn with ring atoms; hl = atom names */
+function base(kind,hl){
+  hl=hl||[];const s=38,A=[],B=[],ix={},H=[0,0];
+  const add=(n,x,y,l)=>{ix[n]=A.length;A.push([x,y,l,hl.includes(n)])};
+  const bd=(p,q,o,c)=>B.push(o===2?[ix[p],ix[q],2,(c||H)[0],(c||H)[1]]:[ix[p],ix[q]]);
+  const hx=k=>{const t=(-90+60*k)*Math.PI/180;return[s*Math.cos(t),s*Math.sin(t)]};
+  const out=(n,m,l,o,c)=>{const[x,y]=A[ix[n]],C=c||H,dx=x-C[0],dy=y-C[1],D=Math.hypot(dx,dy);add(m,x+dx/D*s,y+dy/D*s,l);bd(n,m,o)};
+  if("CTU".includes(kind)){
+    add("C4",...hx(0));add("C5",...hx(1));add("C6",...hx(2));add("N1",...hx(3),"N");add("C2",...hx(4));add("N3",...hx(5),"N");
+    bd("N3","C2");bd("C2","N1");bd("N1","C6");bd("C6","C5",2);bd("C5","C4");
+    if(kind==="C"){bd("C4","N3",2);out("C4","N4","NH₂")}else{bd("C4","N3");out("C4","O4","O",2);out("N3","H3","H")}
+    out("C2","O2","O",2);out("N1","H1","H");if(kind==="T")out("C5","Me","CH₃");
+  }else{
+    add("C6",...hx(0));add("C5",...hx(1));add("C4",...hx(2));add("N3",...hx(3),"N");add("C2",...hx(4));add("N1",...hx(5),"N");
+    const P=[s*Math.cos(Math.PI/6)+.688*s,0],R5=.851*s,pv=g=>[P[0]+R5*Math.cos(g*Math.PI/180),P[1]+R5*Math.sin(g*Math.PI/180)];
+    add("N7",...pv(288),"N");add("C8",...pv(0));add("N9",...pv(72),"N");
+    bd("C2","N3",2);bd("N3","C4");bd("C4","C5",2);bd("C5","C6");bd("C5","N7");bd("N7","C8",2,P);bd("C8","N9");bd("N9","C4");
+    if(kind==="A"){bd("C6","N1",2);bd("N1","C2");out("C6","N6","NH₂")}
+    else{bd("C6","N1");bd("N1","C2");out("C6","O6","O",2);out("N1","H1","H");out("C2","N2","NH₂")}
+    out("N9","H9","H",1,P);
+  }
+  return{a:A,b:B};
+}
+const sugar=(deoxy,hl)=>({a:[[100,0,"O"],[170,35],[140,90],[60,90],[30,35],[172,88,"OH"],[140,142,deoxy?"H":"OH",!!hl],[60,142,"OH"],[30,-18,"HOCH₂"]],b:[[0,1],[1,2],[2,3],[3,4],[4,0],[1,5],[2,6],[3,7],[4,8]]});
+
+const AC=[["C",0,0],["C",1,0],["O",1,-1],["O",2,0]],ACb=[[0,1],[1,2,2],[1,3]];
+const SX={
+meDimer:cond([["CH₃",0,0],["O",60,0],["H",108,0,1],["O",180,0,1],["H",180,-52],["CH₃",242,0]],[[0,1],[1,2],[2,3,"h"],[3,4],[3,5]]),
+ethWater:cond([["CH₃CH₂",0,0],["O",80,0],["H",128,0,1],["O",200,0,1],["H",200,-52],["H",252,0]],[[0,1],[1,2],[2,3,"h"],[3,4],[3,5]]),
+acetoneWater:cond([["H₃C",0,0],["C",62,0],["CH₃",124,0],["O",62,-56,1],["H",62,-118,1],["O",62,-176],["H",116,-204]],[[0,1],[1,2],[1,3,2],[3,4,"h"],[4,5],[5,6]]),
+ethHL:full([["C",0,0],["C",1,0],["O",2,0]],[[0,1],[1,2]],[],[2]),
+meNH2HL:full([["C",0,0],["N",1,0]],[[0,1]],[],[1]),
+acidHL:full(AC,ACb,[],[3]),
+acidH1:full(AC,ACb,[],[3]),
+acidOH:full(AC,ACb,[3],[3]),
+propane:full([["C",0,0],["C",1,0],["C",2,0]],[[0,1],[1,2]]),
+meNH2:full([["C",0,0],["N",1,0]],[[0,1]]),
+me3N:cond([["CH₃",0,0],["N",68,0],["CH₃",136,0],["CH₃",68,-55]],[[0,1],[1,2],[1,3]]),
+propylamine:cond([["CH₃",0,0],["CH₂",66,0],["CH₂",132,0],["NH₂",198,0]],[[0,1],[1,2],[2,3]]),
+butanol:(()=>{const z=zig(5);z.a[4][2]="OH";return z})(),
+octanol:(()=>{const z=zig(9);z.a[8][2]="OH";return z})(),
+acetate:full([["C",0,0],["C",1,0],["O",1,-1],["O⁻",2,0]],ACb),
+propAcid:full([["C",0,0],["C",1,0],["C",2,0],["O",2,-1],["O",3,0]],[[0,1],[1,2],[2,3,2],[2,4]]),
+propanoate:full([["C",0,0],["C",1,0],["C",2,0],["O",2,-1],["O⁻",3,0]],[[0,1],[1,2],[2,3,2],[2,4]]),
+propoxide:full([["C",0,0],["C",1,0],["C",2,0],["O⁻",3,0]],[[0,1],[1,2],[2,3]]),
+meNH3:full([["C",0,0],["N⁺",1,0]],[[0,1]]),
+etNH3:full([["C",0,0],["C",1,0],["N⁺",2,0]],[[0,1],[1,2]]),
+etCl:full([["C",0,0],["C",1,0],["Cl",2,0]],[[0,1],[1,2]]),
+meOH:full([["O",0,0],["C",1,0]],[[0,1]],[],[],[0]),
+meOHplain:full([["O",0,0],["C",1,0]],[[0,1]]),
+meNH2H:full([["N",0,0],["C",1,0]],[[0,1]],[],[],[0]),
+meNH2L:full([["N",0,0],["C",1,0]],[[0,1]]),
+etNH2L:full([["N",0,0],["C",1,0],["C",2,0]],[[0,1],[1,2]]),
+nh3:full([["N",0,0]],[]),
+nma:full([["C",0,0],["C",1,0],["O",1,-1],["N",2,0],["C",3,0]],[[0,1],[1,2,2],[1,3],[3,4]]),
+formic:full([["C",0,0],["O",0,-1],["O",1,0]],[[0,1,2],[0,2]]),
+etOHL:full([["O",0,0],["C",1,0],["C",2,0]],[[0,1],[1,2]]),
+propOHL:full([["O",0,0],["C",1,0],["C",2,0],["C",3,0]],[[0,1],[1,2],[2,3]]),
+etFormate:full([["C",0,0],["O",0,-1],["O",1,0],["C",2,0],["C",3,0]],[[0,1,2],[0,2],[2,3],[3,4]]),
+etAcetate:full([["C",0,0],["C",1,0],["O",1,-1],["O",2,0],["C",3,0],["C",4,0]],[[0,1],[1,2,2],[1,3],[3,4],[4,5]]),
+aminoKetone:full([["C",0,0],["C",1,0],["O",1,-1],["C",2,0],["N",3,0]],[[0,1],[1,2,2],[1,3],[3,4]]),
+etNMA:full([["C",0,0],["C",1,0],["C",2,0],["O",2,-1],["N",3,0],["C",4,0]],[[0,1],[1,2],[2,3,2],[2,4],[4,5]]),
+glu:fischer("CHO",[["H","OH"],["HO","H"],["H","OH"],["H","OH"]],"CH₂OH"),
+gluHL:fischer("CHO",[["H","OH"],["HO","H"],["H","OH"],["H","OH"]],"CH₂OH",["top","0R","1L","2R","3R","bot"]),
+gluC4:fischer("CHO",[["H","OH"],["HO","H"],["H","OH"],["H","OH"]],"CH₂OH",["2R"]),
+gal:fischer("CHO",[["H","OH"],["HO","H"],["HO","H"],["H","OH"]],"CH₂OH"),
+galC4:fischer("CHO",[["H","OH"],["HO","H"],["HO","H"],["H","OH"]],"CH₂OH",["2L"]),
+fru:fischer("CH₂OH",["C=O",["HO","H"],["H","OH"],["H","OH"]],"CH₂OH"),
+fruCO:fischer("CH₂OH",["C=O",["HO","H"],["H","OH"],["H","OH"]],"CH₂OH",["0C"]),
+rib:fischer("CHO",[["H","OH"],["H","OH"],["H","OH"]],"CH₂OH"),
+dha:fischer("CH₂OH",["C=O"],"CH₂OH"),
+gla:fischer("CHO",[["H","OH"]],"CH₂OH"),
+stearic:fa(18,[]),palmitic:fa(16,[]),oleic:fa(18,[8]),linoleic:fa(18,[5,8]),
+gly:cond([["H₃N⁺",0,0],["CH₂",72,0],["COO⁻",144,0]],[[0,1],[1,2]]),
+ala:cond([["H₃N⁺",0,0],["CH",72,0],["COO⁻",144,0],["CH₃",72,52]],[[0,1],[1,2],[1,3]])
+};
+{const A=hl=>[["H₃N⁺",0,0],["CH₂",72,0],["C",134,0,hl],["O",134,-52],["N",196,0,hl],["H",196,52],["CH",258,0],["CH₃",258,52]],Bd=[[0,1],[1,2],[2,3,2],[2,4],[4,5],[4,6],[6,7]];
+SX.glyala=cond([...A(1),["COO⁻",330,0]],[...Bd,[6,8]]);
+SX.glyalaPlain=cond([...A(0),["COO⁻",330,0]],[...Bd,[6,8]]);
+SX.tripep=cond([...A(0),["C",320,0],["O",320,-52],["N",382,0],["H",382,52],["CH",444,0],["CH₂OH",444,52],["COO⁻",516,0]],[...Bd,[6,8],[8,9,2],[8,10],[10,11],[10,12],[12,13],[12,14]]);}
 
 /* lessons */
 const L=[
@@ -613,54 +722,68 @@ const L=[
 {t:"ring",q:"Now click the position that is para to the methyl group.",fig:F.ring,target:[3],e:"Para is 1,4: directly across the ring."},
 {t:"mcq",q:"Another name for 1,2-dichlorobenzene is",o:["o-dichlorobenzene","m-dichlorobenzene","p-dichlorobenzene"],a:0,e:"1,2 is ortho."}]},
 
-{id:"P",title:"Ch 13 to 18 Properties",steps:[
-{t:"read",h:"Polarity and hydrogen bonding",body:"<p>Once O or N enters a molecule, the bonds to it become polar, and properties change a lot.</p><p>Hydrogen bonding between molecules needs an H bonded to O or N (an O–H or N–H) plus a lone pair on O or N of a neighbor. Hydrogen bonds are the strongest attractions between these molecules, so they raise boiling points and water solubility.</p><p>A C=O group is polar (dipole-dipole attractions) but has no H on oxygen, so aldehydes and ketones cannot hydrogen bond with each other.</p>"},
-{t:"sort",q:"Can molecules of this compound hydrogen bond with each other?",bins:["Yes","No"],items:[["CH₃CH₂OH",0],["CH₃CH₂CH₃",1],["CH₃NH₂",0],["(CH₃)₃N",1],["CH₃CHO",1],["CH₃COOH",0]],e:"Only compounds with O–H or N–H qualify. (CH₃)₃N and CH₃CHO have polar atoms but no H on them."},
+{id:"P2",title:"Ch 13 to 18 Properties",steps:[
+{t:"read",h:"Polarity and hydrogen bonding",fig:SX.meDimer,pre:"<p>The dashed pink line is a hydrogen bond: the O–H hydrogen of one methanol molecule is attracted to a lone pair on the oxygen of its neighbor.</p>",figs:[{f:SX.ethHL,cap:"Alcohol<br>O–H: can hydrogen bond"},{f:SX.meNH2HL,cap:"1° amine<br>N–H: can hydrogen bond"},{f:SX.acidHL,cap:"Carboxylic acid<br>O–H: can hydrogen bond"},{f:FS.ket,cap:"Ketone<br>no O–H or N–H: cannot"}],body:"<p>Once O or N enters a molecule, the bonds to it become polar. Hydrogen bonding between molecules needs an H bonded directly to O or N (pink above) plus a lone pair on O or N of a neighbor. Hydrogen bonds are the strongest attractions between these molecules, so they raise boiling points and water solubility.</p><p>A C=O group is polar, giving dipole-dipole attractions, but with no H on oxygen, aldehydes and ketones cannot hydrogen bond with each other.</p>"},
+{t:"sort",q:"Can molecules of this compound hydrogen bond with each other?",bins:["Yes","No"],items:[[{f:FS.eth},0],[{f:SX.propane},1],[{f:SX.meNH2},0],[{f:SX.me3N},1],[{f:FS.ald},1],[{f:FS.acid},0]],e:"Only structures with an H on O or N qualify. The 3° amine and the aldehyde have polar atoms but no H on them."},
 {t:"mcq",q:"Why is an N–H···N hydrogen bond weaker than an O–H···O hydrogen bond?",o:["Nitrogen has more lone pairs","N–H is less polar: ΔEN 0.9 vs 1.4","Amines are ionic","Nitrogen is heavier"],a:1,e:"N (3.0) is less electronegative than O (3.5), so the N–H bond is less polar."},
 {t:"order",q:"These have similar molecular weights (58 to 60). Order them by boiling point, lowest to highest.",items:[{k:"butane",f:full([["C",0,0],["C",1,0],["C",2,0],["C",3,0]],[[0,1],[1,2],[2,3]])},{k:"propanal",f:full([["C",0,0],["C",1,0],["C",2,0],["O",2,-1]],[[0,1],[1,2],[2,3,2]])},{k:"1-propanol",f:full([["C",0,0],["C",1,0],["C",2,0],["O",3,0]],[[0,1],[1,2],[2,3]])},{k:"acetic acid",f:FS.acid}],lo:"Lowest boiling point",hi:"Highest boiling point",e:"Dispersion only (butane) < dipole-dipole (propanal) < hydrogen bonding (1-propanol) < hydrogen-bonded dimers (acetic acid)."},
-{t:"read",h:"Water solubility",body:"<p>Small molecules that can hydrogen bond with water dissolve in it. Aldehydes and ketones can accept hydrogen bonds from water through the C=O oxygen, so small ones dissolve too.</p><p>As the hydrocarbon part grows, solubility drops. For similar molecular weights, carboxylic acids are the most water soluble, then alcohols, then aldehydes and ketones, with alkanes insoluble.</p>"},
-{t:"mcq",q:"Which is more soluble in water?",o:["1-Butanol, CH₃(CH₂)₃OH","1-Octanol, CH₃(CH₂)₇OH"],a:0,e:"Both have one –OH, but octanol's long nonpolar chain outweighs it."},
-{t:"sort",q:"Esters and amides form from a carboxylic acid by loss of H₂O. Which does each pair give?",bins:["Ester","Amide"],items:[["CH₃COOH + CH₃OH",0],["CH₃COOH + CH₃NH₂",1],["CH₃COOH + NH₃",1],["HCOOH + CH₃CH₂OH",0]],e:"Acid + alcohol gives an ester. Acid + ammonia or an amine gives an amide."}]},
+{t:"mcq",q:"These two amines have the same formula, C₃H₉N. Which has the higher boiling point?",o:[{f:SX.propylamine,t:"1° amine"},{f:SX.me3N,t:"3° amine"}],a:0,e:"The 1° amine has N–H bonds and hydrogen bonds to its neighbors (bp 48 °C). The 3° amine has no N–H (bp 3 °C)."},
+{t:"read",h:"Water solubility",figs:[{f:SX.ethWater,cap:"Ethanol donates an H-bond to water"},{f:SX.acetoneWater,cap:"A ketone's C=O accepts an H-bond from water"}],body:"<p>Small molecules that can hydrogen bond with water dissolve in it. Aldehydes and ketones cannot hydrogen bond with each other, but their C=O oxygen accepts hydrogen bonds from water, so small ones dissolve too.</p><p>As the hydrocarbon part grows, solubility drops. For similar molecular weights, carboxylic acids are the most water soluble, then alcohols, then aldehydes and ketones, with alkanes insoluble.</p>"},
+{t:"mcq",q:"Which alcohol is more soluble in water?",o:[{f:SX.butanol},{f:SX.octanol}],a:0,e:"Both have one –OH, but the longer 8-carbon chain is nonpolar and outweighs it. The 4-carbon alcohol is more soluble."}]},
 
-{id:"R3",title:"Ch 13 to 18 Reactions",steps:[
-{t:"read",h:"Acids and bases among functional groups",body:"<p>Alcohols are about as acidic as water, so their solutions are neutral. Phenols are weak acids and react with strong bases like NaOH.</p><p>Carboxylic acids are stronger acids still, and react with NaOH, KOH, ammonia, and amines to form water-soluble salts.</p><p>Amines are weak bases: the nitrogen lone pair takes a proton from water, RNH₂ + H₂O ⇌ RNH₃⁺ + OH⁻. With strong acids they form water-soluble ammonium salts.</p>"},
-{t:"mcq",q:"Which compound reacts with NaOH?",o:["Ethanol, CH₃CH₂OH","Phenol, C₆H₅OH"],a:1,e:"Phenols are weak acids. Alcohols have about the same acidity as water and do not react."},
-{t:"mcq",q:"CH₃CH₂NH₂ + HCl →",o:["CH₃CH₂Cl + NH₃","CH₃CH₂NH₃⁺ Cl⁻","No reaction","CH₃CH₂NHCl + H₂"],a:1,e:"The amine accepts H⁺, giving an ammonium salt."},
-{t:"mcq",q:"CH₃CH₂COOH + NaOH →",o:["CH₃CH₂COO⁻ Na⁺ + H₂O","CH₃CH₂CH₂OH + NaO","CH₃CH₂COONa + H₂","No reaction"],a:0,e:"The acid gives up H⁺ to OH⁻, forming water and a carboxylate salt (sodium propanoate)."},
-{t:"read",h:"Fischer esterification",body:"<p>A carboxylic acid and an alcohol, heated with an acid catalyst, give an ester and water.</p><p>To name the ester, the alcohol part comes first as an alkyl group, and the acid part comes second with -ic acid changed to -ate. Acetic acid + methanol gives methyl acetate.</p>"},
-{t:"build",q:"Acetic acid + ethanol, with H₂SO₄, gives which ester?",slots:[["methyl","ethyl","propyl"],["formate","acetate","propanoate"]],ans:[1,1],fmt:p=>`${p[0]} ${p[1]}`,e:"Ethanol supplies the ethyl group and acetic acid supplies acetate: ethyl acetate, CH₃COOCH₂CH₃."},
-{t:"build",q:"Work backward: which acid and alcohol make methyl propanoate, CH₃CH₂COOCH₃?",slots:[["acetic acid","propanoic acid","methanoic acid"],["methanol","ethanol","propanol"]],ans:[1,0],fmt:p=>`${p[0]} + ${p[1]}`,e:"The -ate part (propanoate) came from propanoic acid; the alkyl part (methyl) came from methanol."}]},
+{id:"R4",title:"Ch 13 to 18 Reactions",steps:[
+{t:"read",h:"Which groups are acids or bases?",figs:[{f:FS.eth,cap:"Alcohol<br>about as acidic as water: neutral"},{f:benz("OH"),cap:"Phenol<br>weak acid"},{f:SX.acidH1,cap:"Carboxylic acid<br>the pink H is given up"},{f:SX.meNH2,cap:"Amine<br>the N lone pair takes H⁺: weak base"}],body:"<p>Part 1 of this lesson is acid-base chemistry. Alcohols are about as acidic as water, so their solutions are neutral. Phenols are weak acids. Carboxylic acids are stronger acids and react with bases. Amines are weak bases.</p>"},
+{t:"sort",q:"In water, is a solution of each compound acidic, basic, or neutral?",bins:["Acidic","Basic","Neutral"],items:[[{f:FS.acid},0],[{f:benz("OH")},0],[{f:SX.meNH2},1],[{f:SX.me3N},1],[{f:FS.eth},2],[{f:FS.ket},2]],e:"–COOH and phenol –OH give up H⁺. Amine nitrogen accepts H⁺. Alcohols and ketones do neither."},
+{t:"mcq",q:"Which compound reacts with NaOH?",o:[{f:FS.eth},{f:benz("OH")}],a:1,e:"Phenol is a weak acid and gives up its O–H hydrogen to OH⁻. An alcohol is about as acidic as water and does not react."},
+{t:"read",h:"Carboxylic acids with bases",rxns:[[SX.acidH1,"+","NaOH","→",SX.acetate,"Na⁺","+",{t:"H₂O",hl:1}]],body:"<p>The acidic H (pink) moves to OH⁻ and forms water. What is left is a carboxylate anion, –COO⁻, paired with Na⁺. Carboxylate salts dissolve in water even when the acid itself does not. The same thing happens with KOH, ammonia, and amines.</p>"},
+{t:"mcq",q:"What forms when this carboxylic acid reacts with NaOH?",rxn:[SX.propAcid,"+","NaOH","→","?"],o:[{r:[SX.propanoate,"Na⁺","+","H₂O"]},{r:[SX.propoxide,"Na⁺","+","H₂O"]},"No reaction"],a:0,e:"The H on the –COOH oxygen leaves as water. The C=O stays, and the product is a carboxylate anion with Na⁺."},
+{t:"read",h:"Amines as bases",rxns:[[SX.meNH2,"+","H₂O","⇌",SX.meNH3,"+","OH⁻"],[SX.meNH2,"+","HCl","→",SX.meNH3,"Cl⁻"]],body:"<p>The lone pair on nitrogen picks up H⁺, so nitrogen ends up with four bonds and a + charge. In water this makes OH⁻, so amine solutions are basic. With a strong acid such as HCl, the product is an ammonium salt, which dissolves in water even when the amine does not.</p>"},
+{t:"mcq",q:"What forms when this amine reacts with HCl?",rxn:[FS.amine,"+","HCl","→","?"],o:[{r:[SX.etNH3,"Cl⁻"]},{r:[SX.etCl,"+","NH₃"]},"No reaction"],a:0,e:"The nitrogen lone pair accepts H⁺ from HCl. The C–N bond is not broken."},
+{t:"read",h:"Making esters and amides",rxns:[[SX.acidOH,"+",SX.meOH,"→",FS.ester,"+",{t:"H₂O",hl:1}],[SX.acidOH,"+",SX.meNH2H,"→",SX.nma,"+",{t:"H₂O",hl:1}]],body:"<p>Part 2 is about joining molecules with loss of water. A carboxylic acid loses its –OH, and an alcohol or amine loses one H (all pink). Those atoms leave as H₂O, and the two pieces join.</p><ol><li>Acid + alcohol → ester: the carbonyl carbon bonds to the alcohol's oxygen. This is Fischer esterification and needs an acid catalyst (H₂SO₄) and heat.</li><li>Acid + ammonia or an amine → amide: the carbonyl carbon bonds to nitrogen.</li></ol><p>To work backward from an ester or amide, split the bond between the C=O carbon and the O or N next to it.</p>"},
+{t:"sort",q:"Does each pair react to give an ester or an amide?",bins:["Ester","Amide"],items:[[{r:[FS.acid,"+",SX.meOHplain]},0],[{r:[FS.acid,"+",SX.meNH2L]},1],[{r:[FS.acid,"+",SX.nh3]},1],[{r:[SX.formic,"+",SX.etOHL]},0]],e:"An –OH partner (alcohol) gives an ester. An N–H partner (ammonia or amine) gives an amide."},
+{t:"mcq",q:"Which ester forms from this acid and alcohol?",rxn:[FS.acid,"+",SX.meOHplain,"→","?"],o:[{f:FS.ester},{f:SX.etFormate},{f:SX.propAcid}],a:0,e:"The acid keeps its CH₃–C=O part and the alcohol's CH₃–O joins to the carbonyl carbon. The ester has 2 carbons on the C=O side and 1 on the O side."},
+{t:"pick",q:"In this ester, click the oxygen atom that came from the alcohol.",fig:FS.ester,hits:[0,1,2,3,4],target:[3],hint:"The C=O oxygen was already part of the acid. The alcohol bonds through its own oxygen.",e:"The single-bonded O between the C=O carbon and the CH₃ came from the alcohol."},
+{t:"mcq",q:"Which acid and alcohol react to form this ester?",fig:SX.etAcetate,o:[{r:[FS.acid,"+",SX.etOHL]},{r:[SX.propAcid,"+",SX.meOHplain]},{r:[SX.formic,"+",SX.propOHL]}],a:0,e:"Split at the single-bonded O. The C=O side has 2 carbons, so the acid has 2 carbons. The O side has 2 carbons, so the alcohol has 2 carbons. The second choice has the same formula but puts the carbons on the wrong sides."},
+{t:"mcq",q:"Which amide forms from this acid and ammonia?",rxn:[FS.acid,"+",SX.nh3,"→","?"],o:[{f:FS.amide},{f:FS.amine},{f:SX.aminoKetone}],a:0,e:"The acid's –OH and one H from NH₃ leave as water. Nitrogen bonds directly to the carbonyl carbon, so the C=O is kept next to N."},
+{t:"pick",q:"In this amide, click the carbon atom that came from the acid's –COOH group.",fig:SX.nma,hits:[0,1,3,4],target:[1],hint:"Look for the carbon that still carries the C=O.",e:"The carbonyl carbon came from the –COOH group. Its new bond is to nitrogen."},
+{t:"mcq",q:"Which acid and amine react to form this amide?",fig:SX.etNMA,o:[{r:[SX.propAcid,"+",SX.meNH2L]},{r:[FS.acid,"+",SX.etNH2L]},{r:[SX.propAcid,"+",SX.meOHplain]}],a:0,e:"Split at the C–N bond. The C=O side has 3 carbons (from the acid) and the N side has 1 carbon (from the amine). An alcohol would give an ester, not an amide."}]},
 
-{id:"19",title:"Ch 19 Carbohydrates",steps:[
-{t:"read",h:"What carbohydrates are",body:"<p>Carbohydrates are polyhydroxyaldehydes or polyhydroxyketones (many –OH groups plus a C=O), or substances that give these when hydrolyzed. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon.</p><p>They provide chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose). They are the most abundant organic compounds in the plant world.</p>"},
+{id:"19b",title:"Ch 19 Carbohydrates",steps:[
+{t:"read",h:"What carbohydrates are",fig:SX.gluHL,pre:"<p>D-glucose drawn as a Fischer projection. Pink: one aldehyde group (–CHO) and five –OH groups.</p>",body:"<p>Carbohydrates are polyhydroxyaldehydes or polyhydroxyketones (many –OH groups plus a C=O), or substances that give these when hydrolyzed. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon.</p><p>In a Fischer projection, the carbon chain runs top to bottom and each crossing point is a carbon. Number from the top: the CHO carbon is C1.</p><p>Carbohydrates provide chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose).</p>"},
 {t:"type",q:"Glucose is C₆H₁₂O₆. Written as Cₙ(H₂O)ₘ, what is m?",ans:["6","six"],e:"C₆H₁₂O₆ = C₆(H₂O)₆."},
-{t:"read",h:"Three key hexoses",body:"<p>D-glucose, D-galactose, and D-fructose are six-carbon sugars central to our metabolism.</p><ol><li>Glucose: an aldohexose, the main blood sugar (about 65 to 110 mg/dL normally).</li><li>Galactose: an aldohexose, part of milk sugar.</li><li>Fructose: a ketohexose, found in fruit and honey.</li></ol>"},
-{t:"sort",q:"Aldose or ketose?",bins:["Aldose","Ketose"],items:[["Glucose",0],["Galactose",0],["Fructose",1]],e:"Fructose carries a ketone group; glucose and galactose carry an aldehyde group."},
+{t:"type",q:"How many –OH groups are in this monosaccharide?",fig:SX.fru,ans:["5","five"],e:"Three on the side chains plus one in each CH₂OH group: 5. The sixth oxygen is in the C=O."},
+{t:"read",h:"Three key hexoses",figs:[{f:SX.gluC4,cap:"D-glucose<br>aldohexose (CHO at top)"},{f:SX.galC4,cap:"D-galactose<br>differs from glucose only at C4 (pink)"},{f:SX.fruCO,cap:"D-fructose<br>ketohexose (C=O at C2)"}],body:"<ol><li>Glucose: the main blood sugar, normally about 65 to 110 mg/dL.</li><li>Galactose: part of milk sugar.</li><li>Fructose: found in fruit and honey.</li></ol><p>An aldose has an aldehyde (CHO) at C1. A ketose has a ketone, usually at C2.</p>"},
+{t:"sort",q:"Is each sugar an aldose or a ketose?",bins:["Aldose","Ketose"],items:[[{f:SX.glu},0],[{f:SX.fru},1],[{f:SX.gal},0],[{f:SX.rib},0],[{f:SX.dha},1],[{f:SX.gla},0]],e:"CHO at the top means aldose. A C=O inside the chain means ketose."},
+{t:"mcq",q:"Glucose and galactose differ at only one carbon. Which one?",figs:[{f:SX.glu,cap:"D-glucose"},{f:SX.gal,cap:"D-galactose"}],o:["C2","C3","C4","C5"],a:2,e:"Count down from C1 (CHO). At C4 the –OH is on the right in glucose and on the left in galactose."},
 {t:"sort",q:"Is the main job of each carbohydrate energy or structure?",bins:["Energy","Structure"],items:[["Glucose",0],["Starch",0],["Glycogen",0],["Cellulose",1]],e:"Cellulose builds plant cell walls. The others are fuels or fuel storage."}]},
 
-{id:"20",title:"Ch 20 Lipids",steps:[
+{id:"20b",title:"Ch 20 Lipids",steps:[
 {t:"read",h:"What lipids are",body:"<p>Lipids are grouped by solubility, not by one structure: they are insoluble in water but soluble in organic solvents such as diethyl ether, dichloromethane, and acetone.</p><p>They have three major roles: storing energy, forming membranes that separate watery compartments, and acting as chemical messengers.</p>"},
-{t:"mcq",q:"Which solvent would dissolve a fat?",o:["Water","Diethyl ether","Salt water","Dilute HCl"],a:1,e:"Lipids are nonpolar and dissolve in organic solvents."},
-{t:"read",h:"Fatty acids",body:"<p>Fatty acids are long-chain carboxylic acids, usually with an even number of carbons in an unbranched chain.</p><p>Saturated fatty acids (no C=C) have straight chains that pack tightly, maximizing dispersion forces, so they are solids at room temperature.</p><p>Unsaturated fatty acids have cis double bonds that put kinks in the chain, so they pack poorly and are liquids at room temperature.</p><p>Examples (all 18 carbons): stearic acid, no C=C; oleic acid, one; linoleic acid, two.</p>"},
-{t:"sort",q:"Solid or liquid at room temperature?",bins:["Solid","Liquid"],items:[["Stearic acid (saturated)",0],["Palmitic acid (saturated)",0],["Oleic acid (1 cis C=C)",1],["Linoleic acid (2 cis C=C)",1]],e:"Cis double bonds break up packing, which lowers the melting point."},
+{t:"mcq",q:"Which solvent would dissolve a fat?",o:["Water","Diethyl ether","Salt water","Dilute HCl"],a:1,e:"Lipids are mostly nonpolar and dissolve in organic solvents."},
+{t:"read",h:"Fatty acids",one:true,figs:[{f:SX.stearic,cap:"Stearic acid: 18 carbons, no C=C (saturated)"},{f:SX.oleic,cap:"Oleic acid: 18 carbons, one cis C=C"},{f:SX.linoleic,cap:"Linoleic acid: 18 carbons, two cis C=C"}],body:"<p>Fatty acids are long-chain carboxylic acids (–COOH at one end), usually unbranched with an even number of carbons.</p><p>Saturated chains are straight and pack tightly, maximizing dispersion forces, so they are solids at room temperature. A cis double bond puts a kink in the chain, as you can see above. Kinked chains pack poorly, so unsaturated fatty acids are liquids at room temperature.</p>"},
+{t:"sort",q:"Solid or liquid at room temperature? Look at the chain shape.",bins:["Solid","Liquid"],items:[[{f:SX.stearic,t:"Stearic acid"},0],[{f:SX.palmitic,t:"Palmitic acid"},0],[{f:SX.oleic,t:"Oleic acid"},1],[{f:SX.linoleic,t:"Linoleic acid"},1]],e:"Straight saturated chains are solids; kinked chains with cis double bonds are liquids."},
+{t:"type",q:"How many C=C double bonds are in this fatty acid?",fig:SX.linoleic,ans:["2","two"],e:"Two cis double bonds, each causing a kink. This is linoleic acid."},
 {t:"mcq",q:"Why does adding cis double bonds lower a fatty acid's melting point?",o:["They make the molecule ionic","Kinks keep chains from packing closely, so dispersion forces are weaker","They add hydrogen bonds","They make the molecule heavier"],a:1,e:"Less contact between chains means weaker attractions to overcome."}]},
 
-{id:"21",title:"Ch 21 Proteins",steps:[
+{id:"21b",title:"Ch 21 Proteins",steps:[
 {t:"read",h:"What proteins do",body:"<p>Proteins do more jobs in the body than any other class of biomolecule. Seven major functions:</p><ol><li><span class=\"pf\">Structure.</span> Fibrous proteins give tissues strength and shape. Collagen makes up tendons, cartilage, bone, and skin; keratin makes up hair, nails, and the outer layer of skin.</li><li><span class=\"pf\">Catalysis.</span> Enzymes are proteins that speed up the chemical reactions of the cell without being used up. Nearly every reaction in the body, such as digesting starch or making DNA, needs one.</li><li><span class=\"pf\">Movement.</span> Actin and myosin filaments in muscle slide past each other, which is how muscles contract and the body moves.</li><li><span class=\"pf\">Transport.</span> Some proteins carry substances from place to place. Hemoglobin picks up O₂ in the lungs and delivers it to tissues; other proteins carry molecules across cell membranes.</li><li><span class=\"pf\">Hormones.</span> Some hormones are proteins that carry signals between cells. Insulin, released by the pancreas, tells cells to take up glucose and lowers blood sugar.</li><li><span class=\"pf\">Protection.</span> Fibrinogen forms blood clots that stop bleeding after an injury. Antibodies recognize and bind foreign invaders such as bacteria and viruses so the immune system can destroy them.</li><li><span class=\"pf\">Storage.</span> Some proteins store nutrients. Casein in milk and ovalbumin in egg white supply amino acids to a growing infant or embryo.</li></ol>"},
 {t:"sort",q:"Match each protein to its main function.",bins:["Structure","Catalysis","Transport","Protection","Storage"],items:[["Collagen",0],["Keratin",0],["Enzymes",1],["Hemoglobin",2],["Antibodies",3],["Fibrinogen",3],["Casein",4],["Ovalbumin",4]],e:"Fibrinogen protects by forming blood clots; antibodies protect by fighting disease."},
-{t:"read",h:"Amino acids and zwitterions",body:"<p>An amino acid has an amino group and a carboxyl group on the same carbon, plus a side chain (R).</p><p>Near pH 7 the –COOH gives its H⁺ to the –NH₂, so the molecule carries –NH₃⁺ and –COO⁻ at the same time. This internal salt is called a zwitterion.</p><p>Side chains fall into four classes at pH 7: nonpolar, polar, acidic (Asp, Glu), and basic (Lys, Arg, His).</p>"},
-{t:"mcq",q:"In a zwitterion, the amino and carboxyl groups are",o:["–NH₂ and –COOH","–NH₃⁺ and –COO⁻","–NH₂ and –COO⁻","–NH₃⁺ and –COOH"],a:1,e:"Both groups are charged, but the charges cancel."},
-{t:"sort",q:"Classify each side chain at pH 7.",bins:["Nonpolar","Polar","Acidic","Basic"],items:[["Alanine",0],["Valine",0],["Phenylalanine",0],["Serine",1],["Threonine",1],["Aspartic acid",2],["Glutamic acid",2],["Lysine",3],["Arginine",3]],e:"Names ending in 'acid' are the acidic ones. Lysine, arginine, and histidine have extra nitrogen and are basic."},
-{t:"read",h:"Peptide bonds",body:"<p>A peptide bond is an amide bond between the carboxyl group of one amino acid and the amino group of the next. Each bond forms with loss of one H₂O.</p><p>Two amino acids make a dipeptide, three a tripeptide, many a polypeptide. Chains are written from the N-terminus (free –NH₃⁺) to the C-terminus (free –COO⁻). Long polypeptide chains fold into proteins.</p>"},
+{t:"read",h:"Amino acids and zwitterions",two:true,figs:[{f:aa("R","H₂N","COOH"),cap:"How an amino acid is often written"},{f:aa("R"),cap:"Zwitterion: the main form near pH 7"}],body:"<p>An α-amino acid has an amino group and a carboxyl group on the same carbon, plus a side chain (R).</p><p>Near pH 7 the –COOH gives its H⁺ to the –NH₂, so the molecule carries –NH₃⁺ and –COO⁻ at the same time. This internal salt is a zwitterion.</p><p>Side chains fall into four classes at pH 7: nonpolar, polar, acidic (they carry –COO⁻), and basic (they carry a + charge on nitrogen).</p>"},
+{t:"mcq",q:"Which structure shows an amino acid as a zwitterion?",o:[{f:aa("R")},{f:aa("R","H₂N","COOH")},{f:aa("R","H₂N","COO⁻")},{f:aa("R","H₃N⁺","COOH")}],a:0,e:"Both groups are charged, –NH₃⁺ and –COO⁻, and the charges cancel."},
+{t:"sort",q:"Classify each amino acid by its side chain (bottom) at pH 7.",bins:["Nonpolar","Polar","Acidic","Basic"],items:[[{f:aa("CH₃"),t:"Alanine"},0],[{f:aa("CH(CH₃)₂"),t:"Valine"},0],[{f:aa("CH₂C₆H₅"),t:"Phenylalanine"},0],[{f:aa("CH₂OH"),t:"Serine"},1],[{f:aa("CH(OH)CH₃"),t:"Threonine"},1],[{f:aa("CH₂COO⁻"),t:"Aspartic acid"},2],[{f:aa("(CH₂)₂COO⁻"),t:"Glutamic acid"},2],[{f:aa("(CH₂)₄NH₃⁺"),t:"Lysine"},3]],e:"Hydrocarbon side chains are nonpolar; –OH makes them polar; –COO⁻ is acidic; –NH₃⁺ is basic."},
+{t:"read",h:"Peptide bonds",rxns:[[SX.gly,"+",SX.ala,"→",SX.glyala,"+",{t:"H₂O",hl:1}]],body:"<p>A peptide bond (pink) is an amide bond between the carboxyl carbon of one amino acid and the amino nitrogen of the next. Each bond forms with loss of one H₂O.</p><p>Two amino acids make a dipeptide, three a tripeptide, many a polypeptide. Chains are written from the N-terminus (free –NH₃⁺, left) to the C-terminus (free –COO⁻, right).</p>"},
+{t:"pick",q:"In this dipeptide, click the nitrogen atom that is part of the peptide bond.",fig:SX.glyalaPlain,hits:[0,2,4,8],target:[4],hint:"The peptide bond N is the one bonded to a C=O carbon, not the –NH₃⁺ at the end.",e:"That N came from the second amino acid's amino group and is bonded to the first amino acid's carbonyl carbon."},
+{t:"mcq",q:"How many peptide bonds are in this molecule?",fig:SX.tripep,o:["1","2","3","4"],a:1,e:"Each C(=O)–N link is a peptide bond. Three amino acids are joined by 2 bonds."},
 {t:"type",q:"A peptide chain of 5 amino acids contains how many peptide bonds?",ans:["4","four"],e:"There is one bond between each neighboring pair: n amino acids, n − 1 bonds."}]},
 
-{id:"24",title:"Ch 24 Nucleic acids",steps:[
-{t:"read",h:"Nucleotides: the building blocks",body:"<p>DNA carries hereditary information. Both DNA and RNA are polymers of nucleotides, and each nucleotide has three parts: a five-carbon sugar, a phosphate group, and a nitrogen base.</p><p>Bases come in two types. Purines have two fused rings: adenine (A) and guanine (G). Pyrimidines have one ring: cytosine (C), thymine (T), and uracil (U).</p>"},
-{t:"sort",q:"Purine or pyrimidine?",bins:["Purine","Pyrimidine"],items:[["Adenine (A)",0],["Guanine (G)",0],["Cytosine (C)",1],["Thymine (T)",1],["Uracil (U)",1]],e:"A memory aid: Pure As Gold for the purines."},
-{t:"read",h:"Structure of DNA",body:"<p>Primary structure: the sequence of bases along a backbone of alternating sugar and phosphate.</p><p>Secondary structure: the double helix proposed by Watson and Crick in 1953. Two strands wind around each other, held together by hydrogen bonds between bases.</p><p>A always pairs with T using two hydrogen bonds. G always pairs with C using three.</p>"},
+{id:"24b",title:"Ch 24 Nucleic acids",steps:[
+{t:"read",h:"Nucleotides: the building blocks",two:true,figs:[{f:sugar(true,1),cap:"2-Deoxyribose, the sugar in DNA"},{f:sugar(false,1),cap:"Ribose, the sugar in RNA"}],body:"<p>DNA carries hereditary information. DNA and RNA are polymers of nucleotides, and each nucleotide has three parts: a five-carbon sugar, a phosphate group, and a nitrogen base.</p><p>The two sugars differ at one carbon (pink): ribose has –OH there, and deoxyribose (\"de-oxy\") has only H.</p>"},
+{t:"read",h:"The five bases",figs:[{f:base("A"),cap:"Adenine (A)<br>purine"},{f:base("G"),cap:"Guanine (G)<br>purine"},{f:base("C"),cap:"Cytosine (C)<br>pyrimidine"},{f:base("T"),cap:"Thymine (T)<br>pyrimidine"},{f:base("U"),cap:"Uracil (U)<br>pyrimidine"}],body:"<p>Purines have two fused rings (a six-membered ring and a five-membered ring). Pyrimidines have one six-membered ring. Thymine and uracil differ only by the CH₃ group.</p>"},
+{t:"sort",q:"Purine or pyrimidine? Count the rings.",bins:["Purine","Pyrimidine"],items:[[{f:base("A")},0],[{f:base("G")},0],[{f:base("C")},1],[{f:base("T")},1],[{f:base("U")},1]],e:"Two fused rings: purine (A, G). One ring: pyrimidine (C, T, U)."},
+{t:"read",h:"Structure of DNA and base pairing",two:true,figs:[{f:base("T",["O4","N3","H3"]),cap:"Thymine"},{f:base("A",["N1","N6"]),cap:"Adenine: A–T share 2 hydrogen bonds"},{f:base("C",["N4","N3","O2"]),cap:"Cytosine"},{f:base("G",["O6","N1","H1","N2"]),cap:"Guanine: G–C share 3 hydrogen bonds"}],body:"<p>Primary structure: the sequence of bases along a backbone of alternating sugar and phosphate.</p><p>Secondary structure: the double helix proposed by Watson and Crick in 1953. Two strands wind around each other, held together by hydrogen bonds between bases. The pink atoms are the ones that hydrogen bond across the pair.</p><p>A always pairs with T (two hydrogen bonds). G always pairs with C (three).</p>"},
 {t:"dna",q:"Pick the base that pairs with each base on this strand.",strand:"ATGCCTA",e:"A↔T and G↔C. The complementary strand is TACGGAT."},
-{t:"mcq",q:"Which base pair is held by three hydrogen bonds?",o:["A–T","G–C","A–U","Both equally"],a:1,e:"G–C has three; A–T has two."},
-{t:"sort",q:"Found in DNA, RNA, or both?",bins:["DNA","RNA","Both"],items:[["Deoxyribose",0],["Ribose",1],["Thymine",0],["Uracil",1],["Adenine",2],["Phosphate",2],["Double stranded",0],["Single stranded",1]],e:"DNA: deoxyribose, T, double stranded. RNA: ribose, U, single stranded. Both use A, G, C and phosphate."}]}
+{t:"mcq",q:"These two bases pair in DNA. How many hydrogen bonds hold them together?",figs:[{f:base("G")},{f:base("C")}],o:["One","Two","Three","Four"],a:2,e:"G–C: C=O of G to NH₂ of C, N–H of G to ring N of C, and NH₂ of G to C=O of C. Three in all."},
+{t:"sort",q:"Found in DNA, RNA, or both?",bins:["DNA","RNA","Both"],items:[[{f:sugar(true)},0],[{f:sugar(false)},1],[{f:base("T")},0],[{f:base("U")},1],[{f:base("A")},2],["Phosphate",2],["Double stranded",0],["Single stranded",1]],e:"DNA: deoxyribose (no 2′ –OH), T, double stranded. RNA: ribose, U, single stranded. Both use A, G, C and phosphate."}]}
 ];
 
 let prog=st.get("c111prog",{});
@@ -686,11 +809,11 @@ function fb(box,good,text){const f=box.querySelector(".fbk");f.className="fbk "+
 function showBtn(box,fn){const a=box.querySelector(".acts");if(a.querySelector(".show"))return;const b=document.createElement("button");b.className="btn show";b.textContent="Show answer";b.onclick=fn;a.appendChild(b)}
 
 const R={
-read(s,b,ok){b.innerHTML=`<div class="rd"><p class="kind">Learn</p><h3></h3>${s.fig?molSVG(s.fig):""}${s.pre||""}${s.figs?`<div class="gal ${s.two?"two":""}">${s.figs.map(g=>`<figure>${molSVG(g.f)}<figcaption>${g.cap}</figcaption></figure>`).join("")}</div>`:""}${s.body}</div>`;b.querySelector("h3").textContent=s.h;ok()},
+read(s,b,ok){b.innerHTML=`<div class="rd"><p class="kind">Learn</p><h3></h3>${s.fig?molSVG(s.fig):""}${s.pre||""}${s.figs?`<div class="gal ${s.two?"two":""}${s.one?"one":""}">${s.figs.map(g=>`<figure>${molSVG(g.f)}<figcaption>${g.cap}</figcaption></figure>`).join("")}</div>`:""}${s.rxns?s.rxns.map(rxn).join(""):""}${s.body}</div>`;b.querySelector("h3").textContent=s.h;ok()},
 mcq(s,b,ok){
-  b.innerHTML=`<p class="kind">Check yourself</p><p class="ask"></p>${s.fig?molSVG(s.fig):""}${s.figs?gallery(s.figs):""}<div class="opts"></div><div class="fbk"></div>`;
+  b.innerHTML=`<p class="kind">Check yourself</p><p class="ask"></p>${s.fig?molSVG(s.fig):""}${s.figs?gallery(s.figs):""}${s.rxn?rxn(s.rxn):""}<div class="opts"></div><div class="fbk"></div>`;
   b.querySelector(".ask").textContent=s.q;let locked=false;
-  shuffle(s.o.map((t,i)=>i)).forEach(i=>{const x=document.createElement("button");x.className="opt";x.textContent=s.o[i];x.onclick=()=>{if(locked)return;
+  shuffle(s.o.map((t,i)=>i)).forEach(i=>{const x=document.createElement("button");x.className="opt";{const o=s.o[i];if(typeof o==="string")x.textContent=o;else x.innerHTML=(o.f?molSVG(o.f):"")+(o.r?rxn(o.r):"")+(o.t?`<div class="cap">${esc(o.t)}</div>`:"")}x.onclick=()=>{if(locked)return;
     if(i===s.a){x.classList.add("right");locked=true;b.querySelectorAll(".opt").forEach(o=>o.disabled=true);fb(b,true,s.e);ok()}
     else{x.classList.add("wrong");x.disabled=true;fb(b,false,"Try another answer.")}};b.querySelector(".opts").appendChild(x)});
 },
@@ -698,7 +821,7 @@ sort(s,b,ok){
   const items=shuffle(s.items),pick=items.map(()=>-1);
   b.innerHTML=`<p class="kind">Sort it</p><p class="ask"></p><div class="rows"></div><div class="acts"><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
   b.querySelector(".ask").textContent=s.q;
-  b.querySelector(".rows").innerHTML=items.map((it,r)=>`<div class="srow${it[0].f?" sfig":""}" data-r="${r}"><span class="it">${it[0].f?molSVG(it[0].f):esc(it[0])}</span><div class="bins">${s.bins.map((bn,k)=>`<button class="bin" data-k="${k}" aria-pressed="false">${esc(bn)}</button>`).join('')}</div></div>`).join('');
+  b.querySelector(".rows").innerHTML=items.map((it,r)=>`<div class="srow${it[0].f||it[0].r?" sfig":""}" data-r="${r}"><span class="it">${it[0].f||it[0].r?(it[0].f?molSVG(it[0].f):rxn(it[0].r))+(it[0].t?`<div class="cap">${esc(it[0].t)}</div>`:""):esc(it[0])}</span><div class="bins">${s.bins.map((bn,k)=>`<button class="bin" data-k="${k}" aria-pressed="false">${esc(bn)}</button>`).join('')}</div></div>`).join('');
   b.querySelector(".rows").addEventListener("click",e=>{const x=e.target.closest(".bin");if(!x)return;const row=x.closest(".srow"),r=+row.dataset.r;pick[r]=+x.dataset.k;row.classList.remove("right","wrong");row.querySelectorAll(".bin").forEach(y=>y.setAttribute("aria-pressed",y===x))});
   const mark=()=>{let n=0;b.querySelectorAll(".srow").forEach((row,r)=>{const g=pick[r]===items[r][1];n+=g;row.classList.toggle("right",g);row.classList.toggle("wrong",!g)});return n};
   b.querySelector(".chk").onclick=()=>{if(pick.includes(-1)){fb(b,false,"Place every item first.");return}const n=mark();
@@ -739,12 +862,12 @@ chain(s,b,ok){
     else{fb(b,false,(seq.length!==s.order.length?`You numbered ${seq.length} carbons. `:"")+s.hint);showBtn(b,()=>{seq=s.order.slice();paint(s.order);fb(b,true,s.e);ok()})}};
 },
 ring(s,b,ok){
-  b.innerHTML=`<p class="kind">Try it on the drawing</p><p class="ask"></p>${molSVG(s.fig,[1,2,3,4,5])}<div class="acts"></div><div class="fbk"></div>`;
+  b.innerHTML=`<p class="kind">Try it on the drawing</p><p class="ask"></p><div class="soft">${molSVG(s.fig,s.hits||[1,2,3,4,5])}</div><div class="acts"></div><div class="fbk"></div>`;
   b.querySelector(".ask").textContent=s.q;let done=false;
   b.querySelector("svg").addEventListener("click",e=>{const g=e.target.closest("[data-h]");if(!g||done)return;const i=+g.dataset.h;
     b.querySelectorAll("[data-h] circle").forEach(c=>c.setAttribute("class","hit"));
     if(s.target.includes(i)){g.querySelector("circle").setAttribute("class","hit ans");done=true;fb(b,true,s.e);ok()}
-    else{g.querySelector("circle").setAttribute("class","hit pick");fb(b,false,"Count around the ring from the CH₃ carbon as C1.");showBtn(b,()=>{b.querySelectorAll("[data-h]").forEach(h=>{if(s.target.includes(+h.dataset.h))h.querySelector("circle").setAttribute("class","hit ans")});done=true;fb(b,true,s.e);ok()})}});
+    else{g.querySelector("circle").setAttribute("class","hit pick");fb(b,false,s.hint||"Count around the ring from the CH₃ carbon as C1.");showBtn(b,()=>{b.querySelectorAll("[data-h]").forEach(h=>{if(s.target.includes(+h.dataset.h))h.querySelector("circle").setAttribute("class","hit ans")});done=true;fb(b,true,s.e);ok()})}});
 },
 dna(s,b,ok){
   const P={A:"T",T:"A",G:"C",C:"G"},bases=[...s.strand];
@@ -754,6 +877,7 @@ dna(s,b,ok){
   b.querySelector(".chk").onclick=()=>{const n=mark();if(n===bases.length){fb(b,true,s.e);ok()}else{fb(b,false,`${n} of ${bases.length} pairs are right.`);showBtn(b,()=>{sels.forEach((x,i)=>x.value=P[bases[i]]);mark();fb(b,true,s.e);ok()})}};
 }};
 
+R.pick=R.ring;
 function render(){
   const les=L[cur.l],s=les.steps[cur.s];
   $("ltitle").textContent=les.title;$("lcount").textContent=`Step ${cur.s+1} of ${les.steps.length}`;
