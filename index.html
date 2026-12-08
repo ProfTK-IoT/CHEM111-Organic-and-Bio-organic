@@ -106,6 +106,12 @@ button:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid v
 .soft .hit.pick,.soft .hit.ans{fill-opacity:.45}
 .cap{font-size:14px;color:var(--mute);margin-top:4px}
 .gal.one{grid-template-columns:minmax(0,1fr)}
+.dogma{display:flex;align-items:stretch;justify-content:center;gap:6px;margin:14px 0 6px}
+.dg{background:var(--bg);border:2px solid var(--blue);border-radius:14px;padding:12px 10px;text-align:center;min-width:0;flex:1 1 0;max-width:190px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.dg b{font:700 22px Sora,Inter,sans-serif;color:var(--blue)}.dg .cap{margin:0}
+.da{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--pink);flex:none}
+.da span{font-size:26px;line-height:1}
+@media(max-width:600px){.dogma{flex-direction:column;align-items:center}.dg{max-width:none;width:100%}.da span{transform:rotate(90deg)}}
 .mp{margin:14px 0 18px;max-width:640px}
 .mpr{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:8px 0}
 .mpl{font-weight:600;font-size:15px;line-height:1.25}.mpl .cap{font-weight:400;margin:0}
@@ -224,8 +230,8 @@ const CH=[
 {id:"R",name:"Ch 13 to 18 Reactions"},
 {id:"19",name:"Ch 19 Carbohydrates"},
 {id:"20",name:"Ch 20 Lipids"},
-{id:"21",name:"Ch 21 Proteins"},
-{id:"24",name:"Ch 24 Nucleic acids"}];
+{id:"24",name:"Ch 24 Nucleic acids"},
+{id:"21",name:"Ch 21 Proteins"}];
 const chName=id=>CH.find(c=>c.id===id).name;
 
 const TOPICS={
@@ -237,7 +243,7 @@ const TOPICS={
 "19":["Roles of carbohydrates","Definition and Cn(H2O)m","Glucose, galactose, fructose","Carbohydrate structure","Monosaccharides, disaccharides, polysaccharides","Starch, glycogen, cellulose"],
 "20":["Lipids defined by solubility","Three roles of lipids","Fatty acids","Saturated vs unsaturated","Melting points of saturated vs unsaturated fats","Example fatty acids"],
 "21":["Functions of proteins","Amino acids and zwitterions","Side chain classes at pH 7","Peptides and the peptide bond","Amino acids to proteins"],
-"24":["DNA as the molecule of heredity","Nucleotides","Purine and pyrimidine bases","DNA primary structure","Double helix","Base pairing","DNA vs RNA"]};
+"24":["DNA as the molecule of heredity","Nucleotides","Purine and pyrimidine bases","DNA primary structure","Double helix","Base pairing","DNA vs RNA","Central dogma: DNA → RNA → protein"]};
 
 const CARDS=[
 ["10","What is organic chemistry?","The study of the compounds of carbon. Besides carbon they mostly contain hydrogen, oxygen, and nitrogen, with some sulfur, phosphorus, and halogens."],
@@ -322,6 +328,7 @@ const CARDS=[
 ["24","What is the primary structure of DNA?","The sequence of bases along a backbone of alternating deoxyribose and phosphate groups."],
 ["24","Who proposed the double helix, and when?","James Watson and Francis Crick, in 1953."],
 ["24","Base pairing rules and hydrogen bonds","A pairs with T by two hydrogen bonds. G pairs with C by three hydrogen bonds."],
+["24","What is the central dogma?","Genetic information flows DNA → RNA → protein. Replication copies DNA, transcription copies a gene into mRNA, and translation uses the mRNA to build a protein on a ribosome."],
 ["24","DNA vs RNA","DNA: deoxyribose, double stranded, A G C T, stores genetic information, in the nucleus. RNA: ribose, single stranded, A G C U, used to make proteins."]
 ].map((c,i)=>({i,ch:c[0],f:c[1],b:c[2]}));
 
@@ -380,6 +387,7 @@ const QUIZ=[
 ["24","How many hydrogen bonds hold a G–C pair together?",["One","Two","Three","Four"],2,"G–C has three; A–T has two."],
 ["24","Which are purines?",["C and T","A and G","C and U","T and U"],1,"Adenine and guanine have two fused rings."],
 ["24","The sugar in DNA is",["Ribose","Deoxyribose","Glucose","Fructose"],1,"Deoxyribose lacks the –OH at C2 that ribose has."],
+["24","In the central dogma, which process makes a protein from the information in mRNA?",["Replication","Transcription","Translation","Hydrolysis"],2,"Translation happens on ribosomes: the mRNA is read three bases at a time and amino acids are joined in that order."],
 ["24","If one DNA strand reads 5′-ATGC-3′, the complementary strand reads",["5′-TACG-3′","3′-TACG-5′","3′-UACG-5′","5′-ATGC-3′"],1,"A pairs with T and G with C; the strands run in opposite directions."]
 ].map(q=>({ch:q[0],q:q[1],o:q[2],a:q[3],e:q[4]}));
 
@@ -843,6 +851,17 @@ const L=[
 {t:"type",q:"How many C=C double bonds are in this fatty acid?",fig:SX.linoleic,ans:["2","two"],e:"Two cis double bonds, each causing a kink. This is linoleic acid."},
 {t:"mcq",q:"Why does adding cis double bonds lower a fatty acid's melting point?",o:["They make the molecule ionic","Kinks keep chains from packing closely, so dispersion forces are weaker","They add hydrogen bonds","They make the molecule heavier"],a:1,e:"Less contact between chains means weaker attractions to overcome."}]},
 
+{id:"24c",title:"Ch 24 Nucleic acids",steps:[
+{t:"read",h:"Nucleotides: the building blocks",two:true,figs:[{f:sugar(true,1),cap:"2-Deoxyribose, the sugar in DNA"},{f:sugar(false,1),cap:"Ribose, the sugar in RNA"}],body:"<p>DNA carries hereditary information. DNA and RNA are polymers of nucleotides, and each nucleotide has three parts: a five-carbon sugar, a phosphate group, and a nitrogen base.</p><p>The two sugars differ at one carbon (pink): ribose has –OH there, and deoxyribose (\"de-oxy\") has only H.</p>"},
+{t:"read",h:"The five bases",figs:[{f:base("A"),cap:"Adenine (A)<br>purine"},{f:base("G"),cap:"Guanine (G)<br>purine"},{f:base("C"),cap:"Cytosine (C)<br>pyrimidine"},{f:base("T"),cap:"Thymine (T)<br>pyrimidine"},{f:base("U"),cap:"Uracil (U)<br>pyrimidine"}],body:"<p>Purines have two fused rings (a six-membered ring and a five-membered ring). Pyrimidines have one six-membered ring. Thymine and uracil differ only by the CH₃ group.</p>"},
+{t:"sort",q:"Purine or pyrimidine? Count the rings.",bins:["Purine","Pyrimidine"],items:[[{f:base("A")},0],[{f:base("G")},0],[{f:base("C")},1],[{f:base("T")},1],[{f:base("U")},1]],e:"Two fused rings: purine (A, G). One ring: pyrimidine (C, T, U)."},
+{t:"read",h:"Structure of DNA and base pairing",two:true,figs:[{f:pairFig("AT"),cap:"T (left) pairs with A (right): 2 hydrogen bonds"},{f:pairFig("GC"),cap:"C (left) pairs with G (right): 3 hydrogen bonds"}],body:"<p>Primary structure: the sequence of bases along a backbone of alternating sugar and phosphate.</p><p>Secondary structure: the double helix proposed by Watson and Crick in 1953. Two strands wind around each other, held together by hydrogen bonds between bases. Above, each dashed pink line is one hydrogen bond between the pink atoms. The N–H at the outer edge of each base is where it attaches to the sugar.</p><p>A always pairs with T (two hydrogen bonds). G always pairs with C (three).</p>"},
+{t:"dna",q:"Pick the base that pairs with each base on this strand.",strand:"ATGCCTA",e:"A↔T and G↔C. The complementary strand is TACGGAT."},
+{t:"mcq",q:"These two bases pair in DNA. How many hydrogen bonds hold them together?",figs:[{f:base("G")},{f:base("C")}],o:["One","Two","Three","Four"],a:2,e:"G–C: C=O of G to NH₂ of C, N–H of G to ring N of C, and NH₂ of G to C=O of C. Three in all."},
+{t:"sort",q:"Found in DNA, RNA, or both?",bins:["DNA","RNA","Both"],items:[[{f:sugar(true)},0],[{f:sugar(false)},1],[{f:base("T")},0],[{f:base("U")},1],[{f:base("A")},2],["Phosphate",2],["Double stranded",0],["Single stranded",1]],e:"DNA: deoxyribose (no 2′ –OH), T, double stranded. RNA: ribose, U, single stranded. Both use A, G, C and phosphate."},
+{t:"read",h:"The central dogma",pre:'<div class="dogma"><div class="dg"><b>DNA</b><span class="cap">stores the information</span></div><div class="da">transcription<span>→</span></div><div class="dg"><b>RNA</b><span class="cap">carries a copy of one gene (mRNA)</span></div><div class="da">translation<span>→</span></div><div class="dg"><b>Protein</b><span class="cap">does the work</span></div></div><p class="cap" style="text-align:center">Replication copies DNA into new DNA before a cell divides.</p>',body:"<p>The central dogma of molecular biology says genetic information flows in one direction: DNA → RNA → protein.</p><ol><li>Replication: DNA is copied to make new DNA, using base pairing (A–T, G–C), so each new cell gets a full set of genes.</li><li>Transcription: in the nucleus, the base sequence of one gene is copied into messenger RNA (mRNA). RNA uses U in place of T.</li><li>Translation: on a ribosome, the mRNA is read three bases at a time. Each three-base codon calls for one amino acid, and transfer RNA (tRNA) brings it in. The amino acids are joined by peptide bonds into a protein.</li></ol><p>So the base sequence of DNA decides the amino acid sequence of every protein. That is where the next lesson, Proteins, picks up.</p>"},
+{t:"sort",q:"Match each description to its step in the central dogma.",bins:["Replication","Transcription","Translation"],items:[["DNA → DNA",0],["DNA → mRNA",1],["mRNA → protein",2],["Happens on ribosomes",2],["Uses U in place of T in the product",1],["Copies all of the DNA before a cell divides",0],["tRNA brings in amino acids",2]],e:"Replication copies DNA, transcription makes mRNA from one gene, and translation reads mRNA on a ribosome to join amino acids."}]},
+
 {id:"21b",title:"Ch 21 Proteins",steps:[
 {t:"read",h:"What proteins do",body:"<p>Proteins do more jobs in the body than any other class of biomolecule. Seven major functions:</p><ol><li><span class=\"pf\">Structure.</span> Fibrous proteins give tissues strength and shape. Collagen makes up tendons, cartilage, bone, and skin; keratin makes up hair, nails, and the outer layer of skin.</li><li><span class=\"pf\">Catalysis.</span> Enzymes are proteins that speed up the chemical reactions of the cell without being used up. Nearly every reaction in the body, such as digesting starch or making DNA, needs one.</li><li><span class=\"pf\">Movement.</span> Actin and myosin filaments in muscle slide past each other, which is how muscles contract and the body moves.</li><li><span class=\"pf\">Transport.</span> Some proteins carry substances from place to place. Hemoglobin picks up O₂ in the lungs and delivers it to tissues; other proteins carry molecules across cell membranes.</li><li><span class=\"pf\">Hormones.</span> Some hormones are proteins that carry signals between cells. Insulin, released by the pancreas, tells cells to take up glucose and lowers blood sugar.</li><li><span class=\"pf\">Protection.</span> Fibrinogen forms blood clots that stop bleeding after an injury. Antibodies recognize and bind foreign invaders such as bacteria and viruses so the immune system can destroy them.</li><li><span class=\"pf\">Storage.</span> Some proteins store nutrients. Casein in milk and ovalbumin in egg white supply amino acids to a growing infant or embryo.</li></ol>"},
 {t:"sort",q:"Match each protein to its main function.",bins:["Structure","Catalysis","Transport","Protection","Storage"],items:[["Collagen",0],["Keratin",0],["Enzymes",1],["Hemoglobin",2],["Antibodies",3],["Fibrinogen",3],["Casein",4],["Ovalbumin",4]],e:"Fibrinogen protects by forming blood clots; antibodies protect by fighting disease."},
@@ -852,16 +871,7 @@ const L=[
 {t:"read",h:"Peptide bonds",rxns:[[SX.gly,"+",SX.ala,"→",SX.glyala,"+",{t:"H₂O",hl:1}]],body:"<p>A peptide bond (pink) is an amide bond between the carboxyl carbon of one amino acid and the amino nitrogen of the next. Each bond forms with loss of one H₂O.</p><p>Two amino acids make a dipeptide, three a tripeptide, many a polypeptide. Chains are written from the N-terminus (free –NH₃⁺, left) to the C-terminus (free –COO⁻, right).</p>"},
 {t:"pick",q:"In this dipeptide, click the nitrogen atom that is part of the peptide bond.",fig:SX.glyalaPlain,hits:[0,2,4,8],target:[4],hint:"The peptide bond N is the one bonded to a C=O carbon, not the –NH₃⁺ at the end.",e:"That N came from the second amino acid's amino group and is bonded to the first amino acid's carbonyl carbon."},
 {t:"mcq",q:"How many peptide bonds are in this molecule?",fig:SX.tripep,o:["1","2","3","4"],a:1,e:"Each C(=O)–N link is a peptide bond. Three amino acids are joined by 2 bonds."},
-{t:"type",q:"A peptide chain of 5 amino acids contains how many peptide bonds?",ans:["4","four"],e:"There is one bond between each neighboring pair: n amino acids, n − 1 bonds."}]},
-
-{id:"24c",title:"Ch 24 Nucleic acids",steps:[
-{t:"read",h:"Nucleotides: the building blocks",two:true,figs:[{f:sugar(true,1),cap:"2-Deoxyribose, the sugar in DNA"},{f:sugar(false,1),cap:"Ribose, the sugar in RNA"}],body:"<p>DNA carries hereditary information. DNA and RNA are polymers of nucleotides, and each nucleotide has three parts: a five-carbon sugar, a phosphate group, and a nitrogen base.</p><p>The two sugars differ at one carbon (pink): ribose has –OH there, and deoxyribose (\"de-oxy\") has only H.</p>"},
-{t:"read",h:"The five bases",figs:[{f:base("A"),cap:"Adenine (A)<br>purine"},{f:base("G"),cap:"Guanine (G)<br>purine"},{f:base("C"),cap:"Cytosine (C)<br>pyrimidine"},{f:base("T"),cap:"Thymine (T)<br>pyrimidine"},{f:base("U"),cap:"Uracil (U)<br>pyrimidine"}],body:"<p>Purines have two fused rings (a six-membered ring and a five-membered ring). Pyrimidines have one six-membered ring. Thymine and uracil differ only by the CH₃ group.</p>"},
-{t:"sort",q:"Purine or pyrimidine? Count the rings.",bins:["Purine","Pyrimidine"],items:[[{f:base("A")},0],[{f:base("G")},0],[{f:base("C")},1],[{f:base("T")},1],[{f:base("U")},1]],e:"Two fused rings: purine (A, G). One ring: pyrimidine (C, T, U)."},
-{t:"read",h:"Structure of DNA and base pairing",two:true,figs:[{f:pairFig("AT"),cap:"T (left) pairs with A (right): 2 hydrogen bonds"},{f:pairFig("GC"),cap:"C (left) pairs with G (right): 3 hydrogen bonds"}],body:"<p>Primary structure: the sequence of bases along a backbone of alternating sugar and phosphate.</p><p>Secondary structure: the double helix proposed by Watson and Crick in 1953. Two strands wind around each other, held together by hydrogen bonds between bases. Above, each dashed pink line is one hydrogen bond between the pink atoms. The N–H at the outer edge of each base is where it attaches to the sugar.</p><p>A always pairs with T (two hydrogen bonds). G always pairs with C (three).</p>"},
-{t:"dna",q:"Pick the base that pairs with each base on this strand.",strand:"ATGCCTA",e:"A↔T and G↔C. The complementary strand is TACGGAT."},
-{t:"mcq",q:"These two bases pair in DNA. How many hydrogen bonds hold them together?",figs:[{f:base("G")},{f:base("C")}],o:["One","Two","Three","Four"],a:2,e:"G–C: C=O of G to NH₂ of C, N–H of G to ring N of C, and NH₂ of G to C=O of C. Three in all."},
-{t:"sort",q:"Found in DNA, RNA, or both?",bins:["DNA","RNA","Both"],items:[[{f:sugar(true)},0],[{f:sugar(false)},1],[{f:base("T")},0],[{f:base("U")},1],[{f:base("A")},2],["Phosphate",2],["Double stranded",0],["Single stranded",1]],e:"DNA: deoxyribose (no 2′ –OH), T, double stranded. RNA: ribose, U, single stranded. Both use A, G, C and phosphate."}]}
+{t:"type",q:"A peptide chain of 5 amino acids contains how many peptide bonds?",ans:["4","four"],e:"There is one bond between each neighboring pair: n amino acids, n − 1 bonds."}]}
 ];
 
 let prog=st.get("c111prog",{});
