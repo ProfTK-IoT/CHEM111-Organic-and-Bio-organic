@@ -98,6 +98,7 @@ button:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid v
 .pf{color:var(--pink);font-weight:600}
 .at.hl{fill:var(--pink)}.cdot{fill:var(--pink)}
 .srow .molfig{justify-content:flex-start;margin:0}
+.orow .molfig{justify-content:flex-start;margin:0}
 .srow.sfig{grid-template-columns:minmax(0,1fr)}.srow.sfig .bins{justify-content:flex-start}
 .bd{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
 .at{font:600 16px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
@@ -616,7 +617,7 @@ const L=[
 {t:"read",h:"Polarity and hydrogen bonding",body:"<p>Once O or N enters a molecule, the bonds to it become polar, and properties change a lot.</p><p>Hydrogen bonding between molecules needs an H bonded to O or N (an O–H or N–H) plus a lone pair on O or N of a neighbor. Hydrogen bonds are the strongest attractions between these molecules, so they raise boiling points and water solubility.</p><p>A C=O group is polar (dipole-dipole attractions) but has no H on oxygen, so aldehydes and ketones cannot hydrogen bond with each other.</p>"},
 {t:"sort",q:"Can molecules of this compound hydrogen bond with each other?",bins:["Yes","No"],items:[["CH₃CH₂OH",0],["CH₃CH₂CH₃",1],["CH₃NH₂",0],["(CH₃)₃N",1],["CH₃CHO",1],["CH₃COOH",0]],e:"Only compounds with O–H or N–H qualify. (CH₃)₃N and CH₃CHO have polar atoms but no H on them."},
 {t:"mcq",q:"Why is an N–H···N hydrogen bond weaker than an O–H···O hydrogen bond?",o:["Nitrogen has more lone pairs","N–H is less polar: ΔEN 0.9 vs 1.4","Amines are ionic","Nitrogen is heavier"],a:1,e:"N (3.0) is less electronegative than O (3.5), so the N–H bond is less polar."},
-{t:"order",q:"These have similar molecular weights (58 to 60). Order them by boiling point, lowest to highest.",items:["butane","propanal","1-propanol","acetic acid"],lo:"Lowest boiling point",hi:"Highest boiling point",e:"Dispersion only (butane) < dipole-dipole (propanal) < hydrogen bonding (1-propanol) < hydrogen-bonded dimers (acetic acid)."},
+{t:"order",q:"These have similar molecular weights (58 to 60). Order them by boiling point, lowest to highest.",items:[{k:"butane",f:full([["C",0,0],["C",1,0],["C",2,0],["C",3,0]],[[0,1],[1,2],[2,3]])},{k:"propanal",f:full([["C",0,0],["C",1,0],["C",2,0],["O",2,-1]],[[0,1],[1,2],[2,3,2]])},{k:"1-propanol",f:full([["C",0,0],["C",1,0],["C",2,0],["O",3,0]],[[0,1],[1,2],[2,3]])},{k:"acetic acid",f:FS.acid}],lo:"Lowest boiling point",hi:"Highest boiling point",e:"Dispersion only (butane) < dipole-dipole (propanal) < hydrogen bonding (1-propanol) < hydrogen-bonded dimers (acetic acid)."},
 {t:"read",h:"Water solubility",body:"<p>Small molecules that can hydrogen bond with water dissolve in it. Aldehydes and ketones can accept hydrogen bonds from water through the C=O oxygen, so small ones dissolve too.</p><p>As the hydrocarbon part grows, solubility drops. For similar molecular weights, carboxylic acids are the most water soluble, then alcohols, then aldehydes and ketones, with alkanes insoluble.</p>"},
 {t:"mcq",q:"Which is more soluble in water?",o:["1-Butanol, CH₃(CH₂)₃OH","1-Octanol, CH₃(CH₂)₇OH"],a:0,e:"Both have one –OH, but octanol's long nonpolar chain outweighs it."},
 {t:"sort",q:"Esters and amides form from a carboxylic acid by loss of H₂O. Which does each pair give?",bins:["Ester","Amide"],items:[["CH₃COOH + CH₃OH",0],["CH₃COOH + CH₃NH₂",1],["CH₃COOH + NH₃",1],["HCOOH + CH₃CH₂OH",0]],e:"Acid + alcohol gives an ester. Acid + ammonia or an amine gives an amide."}]},
@@ -704,13 +705,14 @@ sort(s,b,ok){
     if(n===items.length){fb(b,true,s.e);ok()}else{fb(b,false,`${n} of ${items.length} are right. Change the ones marked in red.`);showBtn(b,()=>{items.forEach((it,r)=>{pick[r]=it[1];b.querySelectorAll(".srow")[r].querySelectorAll(".bin").forEach((y,k)=>y.setAttribute("aria-pressed",k===it[1]))});mark();fb(b,true,s.e);ok()})}};
 },
 order(s,b,ok){
-  let arr=shuffle(s.items);while(arr.join()===s.items.join())arr=shuffle(s.items);
+  const K=a=>a.map(t=>t.k||t).join("|");
+  let arr=shuffle(s.items);while(K(arr)===K(s.items))arr=shuffle(s.items);
   b.innerHTML=`<p class="kind">Put in order</p><p class="ask"></p><p class="olab"></p><div class="rows"></div><p class="olab"></p><div class="acts"><button class="btn pri chk">Check</button></div><div class="fbk"></div>`;
   b.querySelector(".ask").textContent=s.q;const labs=b.querySelectorAll(".olab");labs[0].textContent="Top: "+s.lo;labs[1].textContent="Bottom: "+s.hi;
-  const draw=(check)=>{b.querySelector(".rows").innerHTML=arr.map((t,i)=>`<div class="orow ${check&&t===s.items[i]?"right":""}"><span class="it">${esc(t)}</span><button class="mini" data-u="${i}" aria-label="Move up" ${i===0?"disabled":""}>▲</button><button class="mini" data-d="${i}" aria-label="Move down" ${i===arr.length-1?"disabled":""}>▼</button></div>`).join('')};
+  const draw=(check)=>{b.querySelector(".rows").innerHTML=arr.map((t,i)=>`<div class="orow ${check&&t===s.items[i]?"right":""}"><span class="it">${t.f?molSVG(t.f):esc(t)}</span><button class="mini" data-u="${i}" aria-label="Move up" ${i===0?"disabled":""}>▲</button><button class="mini" data-d="${i}" aria-label="Move down" ${i===arr.length-1?"disabled":""}>▼</button></div>`).join('')};
   draw(false);
   b.querySelector(".rows").addEventListener("click",e=>{const x=e.target.closest(".mini");if(!x)return;let i,j;if(x.dataset.u!==undefined){i=+x.dataset.u;j=i-1}else{i=+x.dataset.d;j=i+1}[arr[i],arr[j]]=[arr[j],arr[i]];draw(false)});
-  b.querySelector(".chk").onclick=()=>{draw(true);if(arr.join()===s.items.join()){fb(b,true,s.e);ok()}else{fb(b,false,"Rows in green are in the right spot. Keep adjusting.");showBtn(b,()=>{arr=s.items.slice();draw(true);fb(b,true,s.e);ok()})}};
+  b.querySelector(".chk").onclick=()=>{draw(true);if(K(arr)===K(s.items)){fb(b,true,s.e);ok()}else{fb(b,false,"Rows in green are in the right spot. Keep adjusting.");showBtn(b,()=>{arr=s.items.slice();draw(true);fb(b,true,s.e);ok()})}};
 },
 type(s,b,ok){
   b.innerHTML=`<p class="kind">Your answer</p><p class="ask"></p>${s.fig?molSVG(s.fig):""}<div class="row"><input class="tin" aria-label="Answer"><button class="btn pri chk">Check</button></div><div class="acts"></div><div class="fbk"></div>`;
