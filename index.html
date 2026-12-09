@@ -710,12 +710,21 @@ function sacc(units,ends){
 /* Haworth projections */
 function hwG(){const a=[],b=[],ix={};return{a,b,add(k,x,y,l,hl){ix[k]=a.length;a.push([x,y,l,!!hl])},bd(p,q){b.push([ix[p],ix[q]])}}}
 const PY={C5:[55,0],O:[105,0],C1:[140,32],C2:[112,66],C3:[48,66],C4:[20,32]};
-function pyr(G,p,x,s){
+function pyr(G,p,x,s,hl){hl=hl||[];
   for(const k in PY)G.add(p+k,x+PY[k][0],PY[k][1],k==="O"?"O":undefined);
   ["C5","O","C1","C2","C3","C4"].forEach((k,i,r)=>G.bd(p+k,p+r[(i+1)%6]));
   for(const k in s){const[u,d]=s[k],[cx,cy]=PY[k],L=(k==="C2"||k==="C3")?26:30;
-    if(u){G.add(p+k+"u",x+cx,cy-L,u);G.bd(p+k,p+k+"u")}
-    if(d){G.add(p+k+"d",x+cx,cy+30,d);G.bd(p+k,p+k+"d")}}
+    if(u){G.add(p+k+"u",x+cx,cy-L,u,hl.includes(k+"u"));G.bd(p+k,p+k+"u")}
+    if(d){G.add(p+k+"d",x+cx,cy+30,d,hl.includes(k+"d"));G.bd(p+k,p+k+"d")}}
+}
+/* standard furanose ring: C5 left, ring O at the back, C2 right */
+const FU={C5:[20,40],O:[85,0],C2:[150,40],C3:[125,95],C4:[45,95]},FUO={C2d:[40,26],C3u:[-10,-26]};
+function fur(G,p,x,s,hl){hl=hl||[];
+  for(const k in FU)G.add(p+k,x+FU[k][0],FU[k][1],k==="O"?"O":undefined);
+  ["C5","O","C2","C3","C4"].forEach((k,i,r)=>G.bd(p+k,p+r[(i+1)%5]));
+  for(const k in s){const[u,d]=s[k],[cx,cy]=FU[k],L=(k==="C3"||k==="C4")?26:30,od=FUO[k+"d"]||[0,30],ou=FUO[k+"u"]||[0,-L];
+    if(u){G.add(p+k+"u",x+cx+ou[0],cy+ou[1],u,hl.includes(k+"u"));G.bd(p+k,p+k+"u")}
+    if(d){G.add(p+k+"d",x+cx+od[0],cy+od[1],d,hl.includes(k+"d"));G.bd(p+k,p+k+"d")}}
 }
 /* fructose ring as it sits in sucrose: C2 on the left, ring O in front */
 function furS(G,p,x){
@@ -736,7 +745,10 @@ const SAC=(()=>{
   const amy=hwG();for(let k=0;k<3;k++){pyr(amy,"u"+k,190*k,GLC("H",null,"H",null));if(k)glyLink(amy,"u"+(k-1)+"C1","u"+k+"C4",190*k-15)}
   amy.add("lo",-18,32,"O");amy.bd("u0C4","lo");amy.add("le",-58,32,"···");amy.bd("lo","le");
   amy.add("ro",555,32,"O");amy.bd("u2C1","ro");amy.add("re",595,32,"···");amy.bd("ro","re");
-  const f=G=>({a:G.a,b:G.b});return{aglc:f(g1),maltose:f(mal),lactose:f(lac),sucrose:f(suc),amylose:f(amy)};
+  const one=(fn,s,hl)=>{const G=hwG();fn(G,"a",0,s,hl);return G};
+  const FRU={C2:["OH","CH₂OH"],C3:["OH","H"],C4:["H","OH"],C5:["CH₂OH",null]};
+  const mono={aglcHL:one(pyr,GLC("H","OH","H","OH"),["C1d","C2d","C3u","C4d","C5u"]),aglcC4:one(pyr,GLC("H","OH","H","OH"),["C4d"]),agal:one(pyr,GAL("H","OH")),agalC4:one(pyr,GAL("H","OH"),["C4u"]),bfru:one(fur,FRU),bfruC2:one(fur,FRU,["C2u","C2d"])};
+  const f=G=>({a:G.a,b:G.b});const M={};for(const k in mono)M[k]=f(mono[k]);return{...M,aglc:f(g1),maltose:f(mal),lactose:f(lac),sucrose:f(suc),amylose:f(amy)};
 })();
 const MP=[["Palmitic acid","16 C, no C=C",63,0],["Stearic acid","18 C, no C=C",70,0],["Oleic acid","18 C, 1 C=C",16,1],["Linoleic acid","18 C, 2 C=C",-5,1],["Linolenic acid","18 C, 3 C=C",-11,1]];
 const mpChart=()=>{const X=v=>(v+20)+"%";return `<div class="mp">${MP.map(([n,d,v,u])=>`<div class="mpr"><span class="mpl">${n}<br><span class="cap">${d}</span></span><span class="mpt"><span class="mprt" style="left:${X(25)}"></span><span class="mpz" style="left:${X(0)}"></span><span class="mpb ${u?"u":"s"}" style="left:${X(Math.min(0,v))};width:${Math.abs(v)}%"></span></span><span class="mpv">${v<0?"−"+(-v):v} °C</span></div>`).join("")}<p class="cap">Approximate melting points. Blue: saturated. Pink: unsaturated. Dashed line: room temperature (25 °C). Solid line: 0 °C.</p></div>`};
@@ -830,12 +842,12 @@ const L=[
 {t:"pick",q:"In this amide, click the carbon atom that came from the acid's –COOH group.",fig:SX.nma,hits:[0,1,3,4],target:[1],hint:"Look for the carbon that still carries the C=O.",e:"The carbonyl carbon came from the –COOH group. Its new bond is to nitrogen."},
 {t:"mcq",q:"Which acid and amine react to form this amide?",fig:SX.etNMA,o:[{r:[SX.propAcid,"+",SX.meNH2L]},{r:[FS.acid,"+",SX.etNH2L]},{r:[SX.propAcid,"+",SX.meOHplain]}],a:0,e:"Split at the C–N bond. The C=O side has 3 carbons (from the acid) and the N side has 1 carbon (from the amine). An alcohol would give an ester, not an amide."}]},
 
-{id:"19d",title:"Ch 19 Carbohydrates",steps:[
-{t:"read",h:"What carbohydrates are",fig:SX.gluHL,pre:"<p>D-glucose drawn as a Fischer projection. Pink: one aldehyde group (–CHO) and five –OH groups.</p>",body:"<p>Carbohydrates are polyhydroxyaldehydes or polyhydroxyketones (many –OH groups plus a C=O), or substances that give these when hydrolyzed. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon.</p><p>In a Fischer projection, the carbon chain runs top to bottom and each crossing point is a carbon. Number from the top: the CHO carbon is C1.</p><p>Carbohydrates provide chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose).</p>"},
+{id:"19e",title:"Ch 19 Carbohydrates",steps:[
+{t:"read",h:"What carbohydrates are",fig:SAC.aglcHL,pre:"<p>α-D-glucose drawn as a Haworth projection. Pink: its five –OH groups.</p>",body:"<p>Carbohydrates are polyhydroxyaldehydes or polyhydroxyketones (many –OH groups plus a C=O), or substances that give these when hydrolyzed. The name comes from the formula Cₙ(H₂O)ₘ, a hydrate of carbon.</p><p>In water, glucose exists mainly as a ring. The ring forms when the –OH on C5 bonds to the aldehyde carbon, C1, so the C=O becomes a C–OH. A Haworth projection shows the ring edge-on: each unlabeled corner is a carbon, and every group points up or down. C1 is the carbon just right of the ring O, the numbers go clockwise around the ring, and C6 is the CH₂OH above C5.</p><p>Carbohydrates provide chemical energy (glucose, starch, glycogen) and structural support in plants (cellulose).</p>"},
 {t:"type",q:"Glucose is C₆H₁₂O₆. Written as Cₙ(H₂O)ₘ, what is m?",ans:["6","six"],e:"C₆H₁₂O₆ = C₆(H₂O)₆."},
-{t:"type",q:"How many –OH groups are in this monosaccharide?",fig:SX.fru,ans:["5","five"],e:"Three on the side chains plus one in each CH₂OH group: 5. The sixth oxygen is in the C=O."},
-{t:"read",h:"Monosaccharides",figs:[{f:SX.gluC4,cap:"D-glucose<br>CHO at C1"},{f:SX.galC4,cap:"D-galactose<br>differs from glucose only at C4 (pink)"},{f:SX.fruCO,cap:"D-fructose<br>C=O at C2"}],body:"<p>A monosaccharide is a single sugar unit. It cannot be broken down into a smaller carbohydrate. The three hexoses (six carbons) most important to us:</p><ol><li>Glucose: the main blood sugar, normally about 65 to 110 mg/dL.</li><li>Galactose: part of milk sugar.</li><li>Fructose: found in fruit and honey; the sweetest common sugar.</li></ol><p>In water, monosaccharides exist mostly as rings. Glucose and galactose form six-membered rings; fructose forms a five-membered ring. You will see those rings, drawn as Haworth projections, as the building blocks in the next steps.</p>"},
-{t:"mcq",q:"Glucose and galactose differ at only one carbon. Which one?",figs:[{f:SX.glu,cap:"D-glucose"},{f:SX.gal,cap:"D-galactose"}],o:["C2","C3","C4","C5"],a:2,e:"Count down from C1 (CHO). At C4 the –OH is on the right in glucose and on the left in galactose."},
+{t:"type",q:"How many –OH groups are in this monosaccharide?",fig:SAC.bfru,ans:["5","five"],e:"Three ring carbons carry –OH and each of the two CH₂OH groups has one: 5. The sixth oxygen is the ring O. This is β-D-fructose."},
+{t:"read",h:"Monosaccharides",figs:[{f:SAC.aglcC4,cap:"α-D-glucose<br>six-membered ring; C4 –OH down"},{f:SAC.agalC4,cap:"α-D-galactose<br>differs from glucose only at C4 (pink)"},{f:SAC.bfruC2,cap:"β-D-fructose<br>five-membered ring; ring closes at C2 (pink)"}],body:"<p>A monosaccharide is a single sugar unit. It cannot be broken down into a smaller carbohydrate. The three hexoses (six carbons) most important to us:</p><ol><li>Glucose: the main blood sugar, normally about 65 to 110 mg/dL.</li><li>Galactose: part of milk sugar.</li><li>Fructose: found in fruit and honey; the sweetest common sugar.</li></ol><p>In water, monosaccharides exist mostly as rings. Glucose and galactose form six-membered rings that close at C1; fructose forms a five-membered ring that closes at C2. These rings are the building blocks of the disaccharides and polysaccharides in the next steps.</p>"},
+{t:"mcq",q:"Glucose and galactose differ at only one carbon. Which one?",figs:[{f:SAC.aglc,cap:"α-D-glucose"},{f:SAC.agal,cap:"α-D-galactose"}],o:["C2","C3","C4","C5"],a:2,e:"Number clockwise from C1, the carbon right of the ring O. At C4 the –OH points down in glucose and up in galactose."},
 {t:"read",h:"Disaccharides",one:true,figs:[{f:SAC.aglc,cap:"α-D-glucose: a monosaccharide in its ring form"},{f:SAC.maltose,cap:"Maltose: glucose + glucose, α(1→4) glycosidic bond"},{f:SAC.lactose,cap:"Lactose (milk sugar): galactose (left) + glucose, β(1→4) glycosidic bond"},{f:SAC.sucrose,cap:"Sucrose (table sugar): glucose (left) + fructose (right)"}],body:"<p>A disaccharide is two monosaccharides joined by a glycosidic bond, a C–O–C link (pink O). The bond forms with loss of one H₂O, just as an ester or amide does. Adding water back (hydrolysis, done by digestive enzymes) splits a disaccharide into its two monosaccharides.</p><p>These are Haworth projections: the ring is viewed edge-on, and each group is drawn above or below the ring. Unlabeled ring corners are carbons. Find the pink O in each one; that is the glycosidic bond.</p>"},
 {t:"mcq",q:"Which two monosaccharides make up sucrose?",o:["Glucose + glucose","Galactose + glucose","Glucose + fructose","Fructose + fructose"],a:2,e:"Sucrose, table sugar, is glucose (six-membered ring) joined to fructose (five-membered ring)."},
 {t:"mcq",q:"Hydrolysis of lactose (milk sugar) gives",o:["Two glucose units","Galactose + glucose","Glucose + fructose","Starch"],a:1,e:"Lactose is galactose joined to glucose. People who are lactose intolerant lack enough of the enzyme that splits it."},
